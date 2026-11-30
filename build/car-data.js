@@ -139,4 +139,11 @@ window.JOURNAL = [
   { photo: "d-05", part: "Front corner, control arm and link", category: "Underside", date: "2026-11-21" },
   { photo: "d-06", part: "Front corner and oil pan", category: "Underside", date: "2026-11-21" },
   { photo: "d-07", part: "Front tow point", category: "Underside", date: "2026-11-21" },
+  { photo: "r-19", part: "Rear brake: Lucas caliper, drilled rotor, FK spacer, passenger side", category: "Brakes", date: "2026-11-29" },
+  { photo: "r-20", part: "Rear caliper, coilover and trailing arm, passenger side", category: "Brakes", date: "2026-11-29" },
+  { photo: "r-21", part: "Rear corner, Lucas caliper and spacer, passenger side", category: "Brakes", date: "2026-11-29" },
+  { photo: "w-15", part: "Rear spacer stack: rotor hat, FK spacer, extended studs", category: "Wheels & Tires", group: "Spacers", date: "2026-11-29" },
+  { photo: "w-16", part: "Front spacer, FK Automotive FK00915BZP", category: "Wheels & Tires", group: "Spacers", date: "2026-11-29" },
+  { photo: "w-17", part: "Rear spacer, FK Automotive FK00920BZP", category: "Wheels & Tires", group: "Spacers", date: "2026-11-29" },
+  { photo: "d-08", part: "Rear wheel well, Magnet Chassis Saver, passenger side", category: "Underside", date: "2026-11-29" },
 ];
