@@ -46,28 +46,48 @@
     return song.notes.map(([n, b]) => { const e = { n, start: t, dur: b * beat }; t += b * beat; return e; });
   }
 
-  // Pitch track with YIN on a lightly downsampled copy.
+  // In-place radix-2 FFT.
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len >> 1; k++) { const a = i + k, b = a + (len >> 1), tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr; re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } }
+    }
+  }
+
+  // Pitch track. An engine's loudest partial is what the ear follows (on a
+  // 4-cylinder it's the firing frequency), so track that partial. Moments where
+  // the partial an octave down is also strong are skipped: the ear could hear
+  // either octave there, which made notes jump an octave.
   function analyze(x, sr) {
-    const q = Math.max(1, Math.round(sr / 11025)), asr = sr / q, len = Math.floor(x.length / q);
+    const q = Math.max(1, Math.round(sr / 6000)), asr = sr / q, len = Math.floor(x.length / q);
+    const taps = 63, h = new Float32Array(taps), fc = 2400 / sr;
+    for (let i = 0; i < taps; i++) { const m = i - (taps - 1) / 2; h[i] = (m ? Math.sin(2 * Math.PI * fc * m) / (Math.PI * m) : 2 * fc) * (0.54 - 0.46 * Math.cos(2 * Math.PI * i / (taps - 1))); }
     const y = new Float32Array(len);
-    for (let i = 0; i < len; i++) { let s = 0; for (let k = 0; k < q; k++) s += x[i * q + k]; y[i] = s / q; }
-    const W = Math.round(0.05 * asr), minLag = Math.floor(asr / 700), maxLag = Math.ceil(asr / 55), hop = Math.round(HOP * asr);
-    const n = Math.max(0, Math.floor((len - W - maxLag) / hop));
-    const f = new Float32Array(n), clar = new Float32Array(n), rms = new Float32Array(n), d = new Float32Array(maxLag + 1);
+    for (let i = 0; i < len; i++) { let v = 0; const c = i * q - (taps >> 1); for (let k = 0; k < taps; k++) { const j = c + k; if (j >= 0 && j < x.length) v += x[j] * h[k]; } y[i] = v; }
+    const W = 1024, N = 4096, hop = Math.round(HOP * asr), binHz = asr / N, lo = Math.ceil(50 / binHz), hi = Math.floor(1200 / binHz);
+    const win = Float32Array.from({ length: W }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (W - 1)));
+    const n = Math.max(0, Math.floor((len - W) / hop));
+    const f = new Float32Array(n), clar = new Float32Array(n), rms = new Float32Array(n), re = new Float32Array(N), im = new Float32Array(N), mag = new Float32Array(hi + 2);
+    const refine = i => { const a = Math.log(mag[i - 1] + 1e-9), b = Math.log(mag[i] + 1e-9), c = Math.log(mag[i + 1] + 1e-9), d = a - 2 * b + c; return (i + (d ? 0.5 * (a - c) / d : 0)) * binHz; };
     for (let i = 0; i < n; i++) {
       const s = i * hop; let e = 0;
-      for (let j = 0; j < W; j++) e += y[s + j] * y[s + j];
+      re.fill(0); im.fill(0);
+      for (let j = 0; j < W; j++) { const v = y[s + j]; e += v * v; re[j] = v * win[j]; }
       rms[i] = Math.sqrt(e / W);
-      let run = 0, tau = -1;
-      for (let t = 1; t <= maxLag; t++) {
-        let sum = 0; for (let j = 0; j < W; j++) { const v = y[s + j] - y[s + j + t]; sum += v * v; }
-        run += sum; d[t] = run ? sum * t / run : 1;
-      }
-      for (let t = minLag; t < maxLag; t++) if (d[t] < 0.2) { while (t + 1 < maxLag && d[t + 1] < d[t]) t++; tau = t; break; }
-      if (tau < 0) { tau = minLag; for (let t = minLag; t < maxLag; t++) if (d[t] < d[tau]) tau = t; }
-      const a = d[tau - 1], b = d[tau], c = d[tau + 1] ?? b, den = a - 2 * b + c;
-      f[i] = asr / (tau + (den ? (a - c) / (2 * den) : 0));
-      clar[i] = 1 - Math.min(1, b);
+      fft(re, im);
+      let top = lo, total = 0;
+      for (let k = lo - 1; k <= hi + 1; k++) { mag[k] = Math.hypot(re[k], im[k]); }
+      for (let k = lo; k <= hi; k++) { total += mag[k] * mag[k]; if (mag[k] > mag[top]) top = k; }
+      let pk = top;
+      const half = Math.round(top / 2), r = Math.max(2, Math.round(top * 0.03 / 2));
+      let hb = -1; for (let k = Math.max(lo, half - r); k <= half + r; k++) if (hb < 0 || mag[k] > mag[hb]) hb = k;
+      const doubled = hb > lo && mag[hb] >= 0.3 * mag[top] && mag[hb] >= mag[hb - 1] && mag[hb] >= mag[hb + 1];
+      f[i] = refine(Math.max(lo, Math.min(hi, pk)));
+      // Clarity: share of the band's power in the peak and its first harmonics.
+      let tone = 0; for (let m = 1; m <= 3; m++) { const c = Math.round(pk * m); for (let k = c - 2; k <= c + 2; k++) if (k >= lo && k <= hi) tone += mag[k] * mag[k]; }
+      clar[i] = total && !doubled ? Math.min(1, tone / total) : 0;
     }
     // Engines have strong harmonics, so single readings jump an octave. Pull
     // each reading to the octave of its neighbours, then median-smooth.
@@ -77,7 +97,7 @@
     const sm = new Float32Array(n);
     for (let i = 0; i < n; i++) sm[i] = median(fixed, i, 2);
     const loud = Array.from(rms).sort((p, r) => p - r)[Math.floor(n * 0.9)] || 0;
-    const ok = i => clar[i] > 0.55 && rms[i] > 0.12 * loud && rms[i] > 0.002;
+    const ok = i => clar[i] > 0.3 && rms[i] > 0.12 * loud && rms[i] > 0.002;
     const sections = [];
     for (let i = 0; i < n;) {
       if (!ok(i)) { i++; continue; }
