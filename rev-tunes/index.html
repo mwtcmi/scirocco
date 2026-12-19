@@ -111,10 +111,10 @@ showTab(tab)
 // Keep the song list the height of the longest tab so the page below never jumps.
 function lockSongs(){const box=$('songs'),cur=tab;box.style.minHeight='';let h=0;for(const [id] of R.CATS){showTab(id);h=Math.max(h,box.offsetHeight)}showTab(cur);box.style.minHeight=h+'px'}
 lockSongs();addEventListener('resize',lockSongs)
-let sayBase='',sayAt=0;setInterval(()=>{if(!busy||!sayBase.endsWith('…'))return;const n=Math.round((Date.now()-sayAt)/1000);if(n<3)return;const t=sayBase+' '+n+'s';$('status').textContent=t;$('status2').textContent=t},1000)
+let sayBase='',sayAt=0;addEventListener('error',e=>say('Something went wrong: '+(e.message||'unknown')+'. Please screenshot this.'));addEventListener('unhandledrejection',e=>say('Something went wrong: '+((e.reason&&e.reason.message)||e.reason||'unknown')+'. Please screenshot this.'));setInterval(()=>{if(!busy||!sayBase.endsWith('…'))return;const n=Math.round((Date.now()-sayAt)/1000);if(n<3)return;const t=sayBase+' '+n+'s';$('status').textContent=t;$('status2').textContent=t},1000)
 let needListen=false;setTimeout(()=>sync())
 function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync();if(!an&&!busy)say('Good pick. Now choose your track video in step 01.')}
-function sync(){make.disabled=busy;make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=false;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
+function sync(){make.disabled=false;make.style.opacity=busy?.55:'';make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=false;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
 function clearOutput(){save.hidden=share.hidden=true;if(url)URL.revokeObjectURL(url);url=blob=null}
 // iPhones only start sound after a tap, so wake the audio on the first touch.
 function unlock(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}}
@@ -295,7 +295,7 @@ async function play(record){
 }
 const showStage=()=>{if(innerWidth<=960)document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})}
 make.onclick=async()=>{
- if(busy)return
+ if(busy)return say('Still working: '+(sayBase||'please wait')+' Hang on a moment.')
  unlock()
  if(needListen){busy=true;sync();try{await listen()}catch(e){say(e.message);fill(0)}finally{busy=false;sync()}return}
  if(!an)return say('Choose your track video first, in step 01.')
