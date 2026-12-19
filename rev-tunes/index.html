@@ -63,7 +63,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 /* More */
 .more{padding:90px 0}.more-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}.card{display:flex;flex-direction:column;justify-content:space-between;min-height:190px;text-decoration:none;background:var(--panel);border:1px solid #333;padding:22px;transition:border-color .15s,transform .15s}.card:hover{border-color:var(--accent);transform:translateY(-2px)}.card .kicker{font-size:10px}.card h3{margin:12px 0 8px;font-size:24px;text-transform:uppercase;letter-spacing:-.02em}.card p{margin:0;color:#bdbdbd;font-size:14px;line-height:1.5}.card .go{margin-top:18px;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 .news-band .kicker{color:#050505}
-.result{display:flex;gap:10px;margin-top:14px}.result .btn{flex:1}.result:empty{display:none}#status2{display:none;margin:0;color:#cfcfcf;font-size:13px;line-height:1.45;font-weight:700}
+.result{display:flex;gap:10px;margin-top:14px}.result .btn{flex:1}.result:empty{display:none}#dbg{white-space:pre-wrap;font:11px/1.45 ui-monospace,Menlo,monospace;color:#9f9;background:#0a140b;border:1px solid #1d4d22;padding:10px;margin:0;max-height:none}#status2{display:none;margin:0;color:#cfcfcf;font-size:13px;line-height:1.45;font-weight:700}
 @media(max-width:960px){.hero-grid{gap:8px}.hero-text{display:contents}.hero-text .kicker{order:1}.hero h1{order:2;margin:.12em 0 0}.hero .tag{order:3;margin:0}.hero-demo{order:4;margin-top:30px}.hero p{order:5;margin:0}.hero .cta{order:6}.demo-cap{top:-26px}#status2{display:block}}
 @media(max-width:600px){.eq{gap:4px;padding:0 4px}.eq i:nth-child(n+19){display:none}.btn{font-size:11px;letter-spacing:.11em;padding:15px 12px;white-space:nowrap}.cta .btn{flex:1 1 0;min-width:0}
 .song{padding:11px 12px;font-size:14px}.how div{padding:16px}.how p{font-size:13px}
@@ -83,7 +83,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 </div>
 <div class="panel"><div class="step"><i>01</i>Your track video</div><label class="drop"><input type="file" id="file" accept="video/*"><strong>Choose a video</strong>6 seconds to 3 minutes, straight from your phone or camera. In-car footage with the engine pulling through the gears works best.</label>
 <div class="step"><i>02</i>Pick a song</div><div class="tabs" id="tabs" role="tablist"></div><div id="songs"></div>
-<div class="step"><i>03</i>Make it</div><button class="btn" id="make">Make my video</button><button class="btn ghost" id="preview" disabled>Play preview</button><p id="status2" role="status" aria-hidden="true"></p></div></div>
+<div class="step"><i>03</i>Make it</div><button class="btn" id="make">Make my video</button><button class="btn ghost" id="preview" disabled>Play preview</button><p id="status2" role="status" aria-hidden="true"></p><pre id="dbg" hidden></pre></div></div>
 <div class="how out"><div><b>01 / LISTEN</b><p>Rev Tunes follows your engine's pitch through the whole clip and finds every stretch where it holds a steady note.</p></div><div><b>02 / MATCH</b><p>It picks the key that suits your engine, then the moment in your lap that's already closest to each note in the song.</p></div><div><b>03 / PLAY</b><p>Each note is tuned the last little bit and played over the footage from that moment, so you see the car when you hear it.</p></div></div><p class="fine">Everything happens in your browser. Your footage is never uploaded. Longer pulls through more of the rev range give more notes to work with. Keep the page open and on screen while your video records.</p></div></section>
 <section class="share"><div class="wrap"><div><h2>Made one? <span>Post it.</span></h2><p>Tag @scirocco.799 and #RevTunes. We'd love to hear your car.</p></div><div class="cta"><a class="btn" href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer">Follow us</a><button class="btn ghost" id="sendlink" type="button">Send to a friend</button></div></div></section>
 <section class="thanks" id="meet"><div class="wrap thanks-grid"><figure><img src="../images/optimized/799-photo-main-960.webp" alt="The green number 799 Scirocco climbing through the trees at Empire Hill Climb" width="960" height="1200" loading="lazy"><a class="credit" href="https://www.instagram.com/n.b.shots/" target="_blank" rel="noopener noreferrer">Photo: Nate Bronkema</a></figure>
@@ -98,7 +98,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <script src="engine.js?v=9"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
-const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
+const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{if(!/^Collecting footage · \d*[1-9]%/.test(s)||/ (25|50|75)%/.test(s))log('» '+s);sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
 const END=3.2
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
 // Song library: sections, opening on Christmas from Dec 1 to Jan 1, Memes the rest of the year.
@@ -111,7 +111,8 @@ showTab(tab)
 // Keep the song list the height of the longest tab so the page below never jumps.
 function lockSongs(){const box=$('songs'),cur=tab;box.style.minHeight='';let h=0;for(const [id] of R.CATS){showTab(id);h=Math.max(h,box.offsetHeight)}showTab(cur);box.style.minHeight=h+'px'}
 lockSongs();addEventListener('resize',lockSongs)
-let sayBase='',sayAt=0;addEventListener('error',e=>say('Something went wrong: '+(e.message||'unknown')+'. Please screenshot this.'));addEventListener('unhandledrejection',e=>say('Something went wrong: '+((e.reason&&e.reason.message)||e.reason||'unknown')+'. Please screenshot this.'));setInterval(()=>{if(!busy||!sayBase.endsWith('…'))return;const n=Math.round((Date.now()-sayAt)/1000);if(n<3)return;const t=sayBase+' '+n+'s';$('status').textContent=t;$('status2').textContent=t},1000)
+const DBG=/[?&]debug=1/.test(location.search),T0=Date.now();function log(m){if(!DBG)return;const d=$('dbg');d.hidden=false;d.textContent+=((Date.now()-T0)/1000).toFixed(1)+'s '+m+'\n'}
+let sayBase='',sayAt=0;addEventListener('error',e=>log('ERROR '+e.message+' @'+e.lineno));addEventListener('error',e=>say('Something went wrong: '+(e.message||'unknown')+'. Please screenshot this.'));addEventListener('unhandledrejection',e=>say('Something went wrong: '+((e.reason&&e.reason.message)||e.reason||'unknown')+'. Please screenshot this.'));setInterval(()=>{if(!busy||!sayBase.endsWith('…'))return;const n=Math.round((Date.now()-sayAt)/1000);if(n<3)return;const t=sayBase+' '+n+'s';$('status').textContent=t;$('status2').textContent=t},1000)
 let needListen=false;setTimeout(()=>sync())
 function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync();if(!an&&!busy)say('Good pick. Now choose your track video in step 01.')}
 function sync(){make.disabled=false;make.style.opacity=busy?.55:'';make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=false;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
@@ -127,7 +128,7 @@ const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
 let cancel=false,lastErr=''
 file.onchange=async()=>{
- const f=file.files[0];if(!f)return
+ const f=file.files[0];log('file chosen: '+(f?f.name+' '+f.size+' '+f.type:'none'));if(!f)return
  lastErr=''
  // Clear the picker so choosing the same video again still counts as a new choice.
  try{file.value=''}catch{}
@@ -141,6 +142,7 @@ file.onchange=async()=>{
   if(video.src)URL.revokeObjectURL(video.src)
   video.muted=true
   const meta=wait('loadedmetadata');video.src=URL.createObjectURL(f);video.load();await meta
+  log('metadata: '+video.duration+'s '+video.videoWidth+'x'+video.videoHeight)
   if(!(video.duration>=5.9))throw Error('This clip is too short. Choose one at least 6 seconds long.')
   if(video.duration>180.5)throw Error('This clip is over 3 minutes. Trim it in your Photos app first, then choose it again.')
   try{await Promise.race([video.play(),new Promise(r=>setTimeout(r,1500))]);video.pause()}catch{}
@@ -151,11 +153,11 @@ file.onchange=async()=>{
   const why=[]
   const limit=(p,ms,what)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error(what+' timed out')),ms))])
   try{const got=await limit(RevAudio.fromFile(f,ac,p=>fill(15+p*30)),45000,'reader');mono=got.data;sr=got.sampleRate}
-  catch(e){why.push('A: '+(e.message||e));if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
+  catch(e){why.push('A: '+(e.message||e));log('reader failed: '+(e.message||e));if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
   if(!mono&&f.size<=300e6)try{const audio=await limit(decode(await f.arrayBuffer()),30000,'decoder');sr=audio.sampleRate;mono=new Float32Array(audio.length);for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}}catch(e){why.push('B: '+(e.message||e))}
   else if(!mono)why.push('B: skipped, '+Math.round(f.size/1e6)+' MB')
   if(!mono){needListen=true;window.revWhy=why.join(' · ');say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
-  let peak=0;for(let i=0;i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
+  log('sound: '+(mono?mono.length+' samples @'+sr+' ('+(mono.length/sr).toFixed(1)+'s)':'none'));let peak=0;for(let i=0;mono&&i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
   if(peak<.003)throw Error('The sound in this video is silent. Try the original clip from your camera or phone, with the engine audible.')
   await finish()
  }catch(e){lastErr=e.message;say(e.message);fill(0)}finally{busy=false;sync()}
@@ -183,7 +185,7 @@ function listen(){
 }
 async function finish(){
  fill(45);say('Finding the notes in your engine…');await pause()
- an=R.analyze(mono,sr)
+ an=R.analyze(mono,sr);log('analysis: '+an.sections+' sections, '+an.cands.length+' candidates')
  if(an.cands.length<3){an=null;throw Error('Not enough steady engine sound in this clip. Try one with longer pulls and no music, wind or talking.')}
  let best=null
  for(const s of R.SONGS){try{plans[s.id]=R.plan(s,an)}catch{continue}const p=plans[s.id];document.querySelector(`.song[data-id="${s.id}"] span`).textContent=p.match+'% match';if(s.cat===tab&&(!best||p.match>plans[best].match))best=s.id}
@@ -200,7 +202,7 @@ async function build(){
  const times=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);const n=Math.max(1,Math.ceil(Math.min(3,d+.1)*FPS));return Array.from({length:n},(_,k)=>Math.min(video.duration-.05,g.t0+k/FPS))})
  const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
  const octx=off.getContext('2d'),blobs=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
- for(const list of times){const row=[];for(const t of list){if(cancel)throw Error('Stopped. Starting over with your new video.');await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
+ log('frames to grab: '+times.reduce((a,t)=>a+t.length,0));for(const list of times){const row=[];for(const t of list){if(cancel)throw Error('Stopped. Starting over with your new video.');await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
  const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
  return{id:choice,plan:p,buf,blobs,cache:new Map()}
 }
@@ -258,11 +260,12 @@ async function play(record){
  busy=true;sync()
  try{
   await ac.resume()
-  await preroll(job)
+  log('preroll');await preroll(job);log('preroll done, ac='+ac.state)
   const j=job,src=ac.createBufferSource();src.buffer=j.buf;src.connect(ac.destination)
   let rec,done
   if(record){
    const mimeType=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))
+   log('recorder type: '+mimeType+' captureStream='+!!canvas.captureStream)
    if(!mimeType)throw Error('This browser cannot record video. Try a recent Chrome or Safari.')
    const dest=ac.createMediaStreamDestination();src.connect(dest)
    const stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0])
@@ -288,7 +291,7 @@ async function play(record){
   })
   cancelAnimationFrame(raf)
   if(cancel){if(rec)rec.stop();return}
-  if(rec){rec.stop();blob=await done;if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false
+  log('playback finished');if(rec){rec.stop();blob=await done;log('video bytes: '+blob.size);if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false
    const shareFile=new File([blob],save.download,{type:blob.type});share.hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));share.onclick=()=>navigator.share({files:[shareFile],title:'Rev Tunes',text:'My engine playing '+j.plan.song.name+' · 799motorsport.com/rev-tunes'}).catch(()=>{})
    say('Done. Save it or share it, then try another song.')}
   else say('Preview finished.')
@@ -296,6 +299,7 @@ async function play(record){
 }
 const showStage=()=>{if(innerWidth<=960)document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'})}
 make.onclick=async()=>{
+ log('make tapped: busy='+busy+' an='+!!an+' choice='+choice+' plan='+!!plans[choice]+' needListen='+needListen)
  if(busy)return say('Still working: '+(sayBase||'please wait')+' Hang on a moment.')
  unlock()
  if(needListen){busy=true;sync();try{await listen()}catch(e){say(e.message);fill(0)}finally{busy=false;sync()}return}
