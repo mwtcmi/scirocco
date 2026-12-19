@@ -111,7 +111,7 @@ const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return
- clearOutput();an=null;mono=null;plans={};needListen=false;job?.bitmaps.flat().forEach(b=>b.close());job=null;$('found').className='';fill(0)
+ clearOutput();an=null;mono=null;plans={};needListen=false;freeJob(job);job=null;$('found').className='';fill(0)
  document.querySelectorAll('.song span').forEach(s=>s.textContent='')
  document.querySelector('.drop strong').textContent=f.name
  busy=true;sync();say('Opening your video…')
@@ -168,15 +168,24 @@ async function finish(){
  $('found').textContent=`Found ${an.sections} steady engine section${an.sections===1?'':'s'}, from ${R.noteName(an.low)} up to ${R.noteName(an.high)}. Match shows how little tuning each song needs.`;$('found').className='on'
  const keep=choice&&plans[choice];busy=false;pick(keep?choice:best);say(keep?'Your engine is ready. Tap “Make my video”.':'Your engine is ready. Pick a song, then make your video.')
 }
+// Footage plays at normal speed for each note (only the sound is tuned), so
+// grab every frame of each section at 24 fps and keep them as small JPEGs.
+const FPS=24
+function freeJob(j){j?.cache?.forEach(b=>b&&b.close&&b.close())}
 async function build(){
- const p=plans[choice],out=R.render(p,mono,sr),times=R.frameTimes(p,72)
+ const p=plans[choice],out=R.render(p,mono,sr)
+ const times=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);const n=Math.max(1,Math.ceil(Math.min(3,d+.1)*FPS));return Array.from({length:n},(_,k)=>Math.min(video.duration-.05,g.t0+k/FPS))})
  const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
- const octx=off.getContext('2d'),bitmaps=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
- for(const list of times){const row=[];for(const t of list){await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await createImageBitmap(off));n++;fill(n/total*100);say(`Collecting footage · ${n} / ${total}`)}bitmaps.push(row)}
+ const octx=off.getContext('2d'),blobs=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
+ for(const list of times){const row=[];for(const t of list){await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
  const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
- return{id:choice,plan:p,buf,times,bitmaps}
+ return{id:choice,plan:p,buf,blobs,cache:new Map()}
 }
-function frameFor(j,e,t){const seg=j.plan.segments.indexOf(e.seg),ts=j.times[seg],src=e.src[Math.min(e.src.length-1,Math.max(0,Math.floor((t-e.start)*30)))];let k=0;for(let i=1;i<ts.length;i++)if(Math.abs(ts[i]-src)<Math.abs(ts[k]-src))k=i;return j.bitmaps[seg][k]}
+function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b);else b.close()},()=>{})
+ if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b){b.close();j.cache.delete(k2)}}}}
+function prefetch(j,i,k){const ev=j.plan.events,e=ev[i];if(e&&e.seg){const s=j.plan.segments.indexOf(e.seg);for(let m=k;m<k+8;m++)want(j,s,m)}for(let x=i+1;x<Math.min(ev.length,i+3);x++){const f=ev[x];if(f.seg){const s=j.plan.segments.indexOf(f.seg);for(let m=0;m<6;m++)want(j,s,m);break}}}
+async function preroll(j){prefetch(j,0,0);const ev=j.plan.events;for(let i=0;i<ev.length&&i<4;i++)if(ev[i].seg){const s=j.plan.segments.indexOf(ev[i].seg);for(let m=0;m<6;m++)want(j,s,m)}const t=Date.now();while([...j.cache.values()].some(v=>v===null)&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,20))}
+function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),row=j.blobs[s],k=Math.min(row.length-1,Math.max(0,Math.floor((t-e.start)*FPS)));prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
 const logo=new Image();logo.src='../favicon.svg'
 function brandRow(x,y,u,size){
  if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,x,y,size*u,size*u)
@@ -226,6 +235,7 @@ async function play(record){
  busy=true;sync()
  try{
   await ac.resume()
+  await preroll(job)
   const j=job,src=ac.createBufferSource();src.buffer=j.buf;src.connect(ac.destination)
   let rec,done
   if(record){
@@ -243,7 +253,7 @@ async function play(record){
    function tick(){
     const t=ac.currentTime-start
     if(t>=0){while(i+1<ev.length&&ev[i+1].start<=t)i++
-     const e=ev[i];if(e.seg&&t<e.start+e.dur+.4)last=frameFor(j,e,Math.min(t,e.start+e.dur))
+     const e=ev[i];if(e.seg&&t<e.start+e.dur+.4){const fr=frameFor(j,i,Math.min(t,e.start+e.dur));if(fr)last=fr}
      if(last)cover(last)
      if(t<dur+.3)overlay(j,Math.min(t,dur),e.seg&&t<e.start+e.dur?e:null);else if(record)endCard(j,(t-dur-.3)/(END-.3),t)
      fill(t/total*100)}
@@ -265,7 +275,7 @@ make.onclick=async()=>{
  if(!an)return say('Choose your track video first, in step 01.')
  if(!plans[choice])return say('Pick a song first, in step 02.')
  clearOutput();busy=true;sync()
- try{await ac.resume();if(!job||job.id!==choice){job?.bitmaps.flat().forEach(b=>b.close());job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}
+ try{await ac.resume();if(!job||job.id!==choice){freeJob(job);job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}
 }
 preview.onclick=()=>play(false).catch(e=>say(e.message))
 
