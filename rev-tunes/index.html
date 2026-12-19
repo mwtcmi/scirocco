@@ -94,7 +94,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <section class="more"><div class="wrap"><div class="kicker">More from 799</div><h2>Keep <span class="green">exploring.</span></h2><div class="more-grid"><a class="card" href="../mountain-run/"><div><div class="kicker">Free game</div><h3>Mountain Run</h3><p>Drive 799 up venue-inspired hill climbs and chase the shared leaderboard.</p></div><span class="go">Play →</span></a><a class="card" href="../photos/"><div><div class="kicker">Galleries</div><h3>Event Photos</h3><p>Photos from Empire and Grattan. Find your car and download it.</p></div><span class="go">Browse →</span></a><a class="card" href="../paddock.html"><div><div class="kicker">Gear</div><h3>Paddock Store</h3><p>The gear we use at the track, plus 799 apparel.</p></div><span class="go">Shop →</span></a><a class="card" href="../partners.html"><div><div class="kicker">Partners</div><h3>Work With 799</h3><p>Put your brand on a working race car for the 2027 season.</p></div><span class="go">Learn more →</span></a></div></div></section>
 <section class="news-band" id="news"><div class="wrap news-grid"><div><div class="kicker">Follow the 2027 season</div><h2>799<br><span>News.</span></h2></div><div class="news-copy"><p>Race results, new Paddock Store gear and where to find 799 next. A few emails a season.</p><form class="news-form" data-news-form novalidate><div class="news-row"><input type="text" name="firstName" placeholder="First name" autocomplete="given-name" aria-label="First name" maxlength="60"><input type="email" name="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required maxlength="254"><button type="submit">Sign Me Up</button></div><input class="news-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="news-msg" role="status"></p><p class="news-fine">We'll email you once to confirm. Unsubscribe any time. <a href="/privacy">Privacy</a></p></form></div></div></section>
 </main>
-<video id="video" muted playsinline preload="auto" hidden></video>
+<video id="video" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
 <script src="engine.js?v=9"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
@@ -200,20 +200,49 @@ async function finish(){
 // grab every frame of each section at 24 fps and keep them as small JPEGs.
 const FPS=24
 function freeJob(j){j?.cache?.clear()}
+// Grab one section's frames by playing it (real decoded frames at real speed).
+// Seeking frame by frame can land on the same keyframe on iPhone, which looked
+// like slow motion. Falls back to seeking where frame callbacks aren't available.
+function grabPlaying(t0,dur,fw,fh){
+ return new Promise(async res=>{
+  const frames=[];let done=false
+  const finish=()=>{if(done)return;done=true;try{video.pause()}catch{}res(frames)}
+  try{await seek(t0)}catch{return finish()}
+  const step=(now,meta)=>{if(done)return;const mt=meta&&meta.mediaTime!=null?meta.mediaTime:video.currentTime
+   if(mt>=t0-.03){const c=document.createElement('canvas');c.width=fw;c.height=fh;c.getContext('2d').drawImage(video,0,0,fw,fh);frames.push({t:mt,b:new Promise(r=>c.toBlob(r,'image/jpeg',.82))})}
+   if(mt>=t0+dur||video.ended||cancel)finish();else video.requestVideoFrameCallback(step)}
+  video.requestVideoFrameCallback(step)
+  video.play().catch(finish)
+  setTimeout(finish,(dur+4)*1000)
+ })
+}
+async function grabSeeking(t0,dur,fw,fh,octx,off){
+ const out=[],n=Math.max(1,Math.ceil(dur*FPS))
+ for(let k=0;k<n;k++){if(cancel)break;const t=Math.min(video.duration-.05,t0+k/FPS);await seek(t);octx.drawImage(video,0,0,fw,fh);const b=await new Promise(r=>off.toBlob(r,'image/jpeg',.82));out.push({t,b})}
+ return out
+}
 async function build(){
  const p=plans[choice],out=R.render(p,mono,sr)
- const times=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);const n=Math.max(1,Math.ceil(Math.min(3,d+.1)*FPS));return Array.from({length:n},(_,k)=>Math.min(video.duration-.05,g.t0+k/FPS))})
+ const spans=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);return Math.min(3,d+.1)})
  const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
- const octx=off.getContext('2d'),blobs=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
- log('frames to grab: '+times.reduce((a,t)=>a+t.length,0));for(const list of times){const row=[];for(const t of list){if(cancel)throw Error('Stopped. Starting over with your new video.');await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
+ const octx=off.getContext('2d'),canPlay='requestVideoFrameCallback' in HTMLVideoElement.prototype,blobs=[],times=[]
+ log('collect footage by '+(canPlay?'playing':'seeking')+', sections '+p.segments.length)
+ for(let i=0;i<p.segments.length;i++){
+  if(cancel)throw Error('Stopped. Starting over with your new video.')
+  const t0=p.segments[i].t0;let fr=canPlay?await grabPlaying(t0,spans[i],fw,fh):[]
+  if(fr.length<Math.max(3,spans[i]*8)){log('section '+i+': only '+fr.length+' frames by playing, seeking instead');fr=await grabSeeking(t0,spans[i],fw,fh,octx,off)}
+  const bl=await Promise.all(fr.map(f=>f.b));blobs.push(bl);times.push(fr.map(f=>f.t))
+  fill((i+1)/p.segments.length*100);say(`Collecting footage · ${Math.round((i+1)/p.segments.length*100)}%`)
+ }
+ log('frames: '+blobs.map(r=>r.length).join(','))
  const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
- return{id:choice,plan:p,buf,blobs,cache:new Map()}
+ return{id:choice,plan:p,buf,blobs,times,cache:new Map()}
 }
 function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b)},()=>{})
  if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b)j.cache.delete(k2)}}}
 function prefetch(j,i,k){const ev=j.plan.events,e=ev[i];if(e&&e.seg){const s=j.plan.segments.indexOf(e.seg);for(let m=k;m<k+8;m++)want(j,s,m)}for(let x=i+1;x<Math.min(ev.length,i+3);x++){const f=ev[x];if(f.seg){const s=j.plan.segments.indexOf(f.seg);for(let m=0;m<6;m++)want(j,s,m);break}}}
 async function preroll(j){prefetch(j,0,0);const ev=j.plan.events;for(let i=0;i<ev.length&&i<4;i++)if(ev[i].seg){const s=j.plan.segments.indexOf(ev[i].seg);for(let m=0;m<6;m++)want(j,s,m)}const t=Date.now();while([...j.cache.values()].some(v=>v===null)&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,20))}
-function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),row=j.blobs[s],k=Math.min(row.length-1,Math.max(0,Math.floor((t-e.start)*FPS)));prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
+function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),ts=j.times[s],want_t=e.seg.t0+Math.max(0,t-e.start);let k=0;while(k+1<ts.length&&ts[k+1]<=want_t)k++;prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
 const logo=new Image();logo.src='../favicon.svg'
 function brandRow(x,y,u,size){
  if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,x,y,size*u,size*u)
