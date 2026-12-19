@@ -80,10 +80,12 @@ file.onchange=async()=>{
   say('Reading your engine sound…');fill(15);await pause()
   unlock()
   mono=null
+  const why=[]
   try{const got=await RevAudio.fromFile(f,ac,p=>fill(15+p*30));mono=got.data;sr=got.sampleRate}
-  catch(e){if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
-  if(!mono&&f.size<=300e6)try{const audio=await decode(await f.arrayBuffer());sr=audio.sampleRate;mono=new Float32Array(audio.length);for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}}catch{}
-  if(!mono){needListen=true;say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
+  catch(e){why.push('A: '+(e.message||e));if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
+  if(!mono&&f.size<=300e6)try{const audio=await decode(await f.arrayBuffer());sr=audio.sampleRate;mono=new Float32Array(audio.length);for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}}catch(e){why.push('B: '+(e.message||e))}
+  else if(!mono)why.push('B: skipped, '+Math.round(f.size/1e6)+' MB')
+  if(!mono){needListen=true;window.revWhy=why.join(' · ');say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
   let peak=0;for(let i=0;i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
   if(peak<.003)throw Error('The sound in this video is silent. Try the original clip from your camera or phone, with the engine audible.')
   await finish()
@@ -106,7 +108,7 @@ function listen(){
   }catch{throw Error('The video would not play. Tap “Listen to my engine” again.')}
   finally{video._node.disconnect();proc.disconnect();mute.disconnect();video.muted=true;video.onended=null}
   const n=chunks.reduce((a,c)=>a+c.length,0);mono=new Float32Array(n);sr=ac.sampleRate;let o=0;for(const c of chunks){mono.set(c,o);o+=c.length}
-  if(n<sr*3)throw Error('Could not hear the engine in this video. Check the clip has sound.')
+  if(n<sr*3)throw Error('Could not hear the engine in this video. If it plays with sound in Photos, send this message to mike@scirocco799.com. Details: '+(window.revWhy||'none')+' · C: '+n+' samples')
   needListen=false;await finish()
  })()
 }
