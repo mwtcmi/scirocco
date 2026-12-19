@@ -220,9 +220,9 @@ function endCard(j,k,t){
  // Equalizer bars.
  const bars=40,bwid=W/bars;ctx.fillStyle='rgba(32,201,51,.22)'
  for(let i=0;i<bars;i++){const h=(.25+.75*Math.abs(Math.sin(t*5.3+i*1.7)*Math.sin(t*2.1+i*.63)))*H*.22*ease((k-.15)*3);ctx.fillRect(i*bwid+2*u,H-h,bwid-4*u,h)}
- const s=ease((k-.2)*3),cx=W/2,cy=H/2-40*u
- ctx.globalAlpha=s;const L=150*u*(.85+.15*s);if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,cx-L/2,cy-L/2-70*u,L,L)
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${58*u}px Arial`;const w1=ctx.measureText('799 ').width,w2=ctx.measureText('MOTORSPORT').width,x0=cx-(w1+w2)/2
+ const s=ease((k-.2)*3),cx=W/2,cy=H/2-90*u
+ ctx.globalAlpha=s
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${72*u}px Arial`;const w1=ctx.measureText('799 ').width,w2=ctx.measureText('MOTORSPORT').width,x0=cx-(w1+w2)/2
  ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('799',x0,cy+52*u);ctx.fillStyle='#20C933';ctx.fillText('MOTORSPORT',x0+w1,cy+52*u)
  ctx.textAlign='center';ctx.globalAlpha=ease((k-.35)*3)
  ctx.fillStyle='#fff';ctx.font=`italic 900 ${30*u}px Arial`;ctx.fillText('REV TUNES · GET YOURS FREE',cx,cy+112*u)
