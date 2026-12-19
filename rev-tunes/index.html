@@ -1,128 +1,156 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rev Tunes | 799 Motorsport</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rev Tunes: Turn Your Track Day Into a Song | 799 Motorsport</title><meta name="description" content="Upload an in-car track day video. Rev Tunes finds where your engine already hits each note and turns your laps into a song you can share. Free, and your footage stays on your device."><link rel="stylesheet" href="../mobile-nav.css?v=1"><script src="../mobile-nav.js?v=1" defer></script>
+<link rel="stylesheet" href="/footer.css?v=2">
 <style>
-*{box-sizing:border-box}body{margin:auto;background:#0b0c0b;color:#fafaf7;font:16px Arial,sans-serif;max-width:1050px;padding:0 5vw 45px}header{padding:24px 0;border-bottom:1px solid #343634;display:flex;justify-content:space-between;align-items:center}a{color:inherit;text-decoration:none}b,em{color:#52e763}header a,h1{font-weight:1000;font-style:italic;letter-spacing:-.06em}header a{font-size:20px}small,label{font:bold 12px monospace;letter-spacing:.1em;text-transform:uppercase}h1{font-size:clamp(48px,10vw,108px);margin:32px 0 0;line-height:1}p{color:#bbb;line-height:1.5}main{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;margin-top:32px}canvas{display:block;width:100%;background:#181918 url('../images/optimized/799-on-course-960.webp') center/cover}section{min-width:0}aside{display:grid;gap:12px;align-content:start}input,select,button,#save{font:600 16px Arial;color:white;background:#202220;border:1px solid #404340;border-radius:5px;padding:14px;width:100%;min-width:0}input{font-size:14px}input::file-selector-button{background:none;color:#52e763;border:none;font-weight:bold;cursor:pointer}button,#save{cursor:pointer;text-align:center}button:disabled{opacity:.45;cursor:default}#make,#save{color:#070807;background:#52e763}#bar{height:4px;background:#333}#fill{height:100%;background:#52e763;width:0}footer{margin-top:28px;border-top:1px solid #343634;padding-top:15px;color:#aaa;font-size:14px}@media(max-width:730px){main{grid-template-columns:1fr;gap:8px}header small{font-size:10px}}
+:root{color-scheme:dark;--bg:#050505;--panel:#141414;--accent:#20C933;--text:#f3f5f2;--muted:#d9d9d9;--line:#414141}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}a{color:inherit}button{font:inherit;cursor:pointer}
+.site-nav{padding:28px 0;border-bottom:1px solid #292929}.header-inner{display:flex;align-items:center;justify-content:space-between;gap:15px}.site-nav .header-inner{width:min(1180px,calc(100% - 44px));margin:auto}.brand{color:white;text-decoration:none;text-transform:uppercase;font-weight:900}.brand strong{color:var(--accent)}.site-nav .brand{font-size:18px;letter-spacing:.08em}.site-nav .links{display:flex;gap:25px;align-items:center}.site-nav .links a{font-size:10px;font-weight:900;letter-spacing:.15em;text-decoration:none;text-transform:uppercase;color:#fff;opacity:.8}.site-nav .links a:hover{opacity:1}
+main{max-width:1180px;margin:auto;padding:44px 26px 80px}.eyebrow{font-size:12px;letter-spacing:.18em;font-weight:800;color:var(--accent);text-transform:uppercase}h1{font-size:clamp(32px,5vw,64px);line-height:1.02;letter-spacing:-.045em;max-width:850px;margin:12px 0 15px;text-transform:uppercase}.green{color:var(--accent)}.lead{max-width:730px;color:var(--muted);font-size:16px;line-height:1.6}
+.tool{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:24px;margin-top:34px;align-items:start}.screen{background:#0d0d0d url('../images/optimized/799-on-course-960.webp') center/cover;border:1px solid #2b2b2b;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden}.screen canvas{display:block;max-width:100%;max-height:100%}.screen canvas[hidden]{display:none}#bar{height:4px;background:#262626}#fill{height:100%;background:var(--accent);width:0;transition:width .2s}#status{color:var(--muted);font-size:14px;line-height:1.5;margin:12px 0 0;min-height:42px}#found{display:none;margin:0;color:#bdbdbd;font-size:13px;line-height:1.5}#found.on{display:block}
+.panel{display:grid;gap:12px}.step{font-size:11px;letter-spacing:.16em;font-weight:900;text-transform:uppercase;color:var(--accent);margin-top:6px}.drop{display:block;border:1px dashed #4a4a4a;background:var(--panel);padding:18px;cursor:pointer;color:var(--muted);font-size:14px;line-height:1.45}.drop:hover,.drop:focus-within{border-color:var(--accent)}.drop strong{display:block;color:#fff;font-size:16px;margin-bottom:4px}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+#songs{display:grid;gap:6px}.song{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);color:#fff;border:1px solid #2b2b2b;padding:12px 14px;font-size:15px}.song:hover:not(:disabled){border-color:#5a5a5a}.song[aria-pressed=true]{border-color:var(--accent)}.song span{font-size:12px;color:#9a9a9a;white-space:nowrap}.song[aria-pressed=true] span{color:var(--accent)}.song:disabled{opacity:.45;cursor:default}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;font-weight:900;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:16px;border:1px solid var(--accent);background:var(--accent);color:#050505}.btn.ghost{background:none;color:#fff;border-color:#4a4a4a}.btn:disabled{opacity:.4;cursor:default}.btn[hidden]{display:none}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:56px;border-top:1px solid var(--line);padding-top:34px}.how h2{grid-column:1/-1;margin:0 0 6px;font-size:24px;letter-spacing:-.02em;text-transform:uppercase}.how div{background:var(--panel);border:1px solid #2b2b2b;padding:20px}.how b{display:block;color:var(--accent);font-size:12px;letter-spacing:.16em;margin-bottom:8px}.how p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}.tips{margin-top:28px;color:var(--muted);font-size:14px;line-height:1.7;max-width:820px}.tips a{color:var(--accent)}
+@media(max-width:960px){.site-nav .links{display:none}.site-nav .mobile-nav{display:block}}
+@media(max-width:860px){.tool{grid-template-columns:1fr}.how{grid-template-columns:1fr}}
+@media(max-width:600px){.site-nav{padding:20px 0}.site-nav .header-inner{width:calc(100% - 32px)}.site-nav .brand{font-size:16px;white-space:nowrap}h1{font-size:clamp(44px,12.5vw,60px)}main{padding:34px 16px 60px}}
 </style>
-<header><a href="/"><b>799</b> MOTORSPORT</a><small>Driver tools / 01</small></header>
-<h1>REV <em>TUNES</em></h1>
-<p>Turn your engine into an instrument. Pick a track clip and let your car play the melody.</p>
-<main><section><canvas width="960" height="540" id="screen" aria-label="Track video preview"></canvas><div id="bar"><div id="fill"></div></div><p role="status" id="status">Start with a short clip of clean engine sound. Avoid music and commentary.</p></section>
-<aside><label for="file">01 / Track video</label><input type="file" id="file" accept="video/*">
-<label for="song">02 / Song</label><select id="song"></select>
-<button id="make" disabled>Make my video →</button>
-<button id="preview" disabled>Play preview</button><a id="save" hidden>Save video</a></aside></main>
-<footer>Use a 6–60 second clip up to 150 MB. MP4 with H.264 and AAC works best. Your footage stays on this device.</footer>
-<video muted playsinline preload="auto" hidden></video>
+<!-- Site icons and link previews -->
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180">
+<meta name="theme-color" content="#050505">
+<link rel="canonical" href="https://799motorsport.com/rev-tunes/">
+<meta property="og:site_name" content="799 Motorsport">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rev Tunes: Turn Your Track Day Into a Song | 799 Motorsport">
+<meta property="og:description" content="Upload an in-car track day video. Rev Tunes finds where your engine already hits each note and turns your laps into a song you can share. Free, and your footage stays on your device.">
+<meta property="og:url" content="https://799motorsport.com/rev-tunes/">
+<meta property="og:image" content="https://799motorsport.com/images/social/799-rev-tunes-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="REV TUNES. — Your engine plays the song.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rev Tunes: Turn Your Track Day Into a Song | 799 Motorsport">
+<meta name="twitter:description" content="Upload an in-car track day video. Rev Tunes finds where your engine already hits each note and turns your laps into a song you can share. Free, and your footage stays on your device.">
+<meta name="twitter:image" content="https://799motorsport.com/images/social/799-rev-tunes-v1.jpg">
+<meta name="twitter:image:alt" content="REV TUNES. — Your engine plays the song.">
+<!-- /Site icons and link previews -->
+</head><body><nav class="site-nav"><div class="header-inner"><a class="brand" href="../index.html">799 <strong>MOTORSPORT</strong></a><div class="links"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div><details class="mobile-nav"><summary><span>Menu</span><svg viewBox="0 0 18 18" aria-hidden="true"><path class="menu-lines" d="M2 4h14M2 9h14M2 14h14"/><path class="menu-close" d="m3 3 12 12M15 3 3 15"/></svg></summary><div class="mobile-nav-panel"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div></details></div></nav><main><div class="eyebrow">799 Motorsport / Driver tools</div><h1>Rev <span class="green">Tunes.</span></h1><p class="lead">Upload an in-car video from your last track day. Rev Tunes listens to your engine, finds the moments where it already hits each note, and turns your laps into a song you can share.</p>
+<section class="tool" aria-label="Rev Tunes video maker"><div><div class="screen"><canvas id="screen" width="1280" height="720" aria-label="Video preview" hidden></canvas></div><div id="bar"><div id="fill"></div></div><p id="status" role="status">Start with a clip that has clean engine sound: no music or talking.</p><p id="found"></p></div>
+<div class="panel"><div class="step">01 / Your track video</div><label class="drop"><input type="file" id="file" accept="video/*"><strong>Choose a video</strong>6 to 60 seconds, up to 150 MB. In-car footage with the engine pulling through the gears works best.</label>
+<div class="step">02 / Pick a song</div><div id="songs"></div>
+<div class="step">03 / Make it</div><button class="btn" id="make" disabled>Make my video</button><button class="btn ghost" id="preview" disabled>Play preview</button><a class="btn" id="save" hidden>Save video</a><button class="btn ghost" id="share" hidden>Share</button></div></section>
+<section class="how"><h2>How it works</h2><div><b>01 / LISTEN</b><p>Rev Tunes tracks your engine's pitch through the whole clip and finds every stretch where it holds a steady note.</p></div><div><b>02 / MATCH</b><p>It picks the key that suits your engine, then chooses the moment in your lap that's already closest to each note in the song.</p></div><div><b>03 / PLAY</b><p>Each note is tuned the last little bit and played over the footage from that moment, so you see the car when you hear it.</p></div></section>
+<p class="tips">Everything happens in your browser. Your footage is never uploaded. Longer pulls through more of the rev range give more notes to work with, so a full lap beats a short burst. Keep the page open and visible while your video records. Post it and tag <a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer">@scirocco.799</a>, we'd love to hear your car.</p></main>
+<video id="video" muted playsinline preload="auto" hidden></video>
+<script src="engine.js?v=1"></script>
 <script>
 'use strict'
-const $=id=>document.getElementById(id), file=$('file'), song=$('song'), make=$('make'), preview=$('preview'), save=$('save'), canvas=$('screen'), ctx=canvas.getContext('2d'), video=document.querySelector('video'), say=s=>$('status').textContent=s
-// Each entry pairs a semitone above C4 with its start time in seconds.
-const songs=[
- {name:'We Wish You a Merry Christmas',notes:[0,5,5,7,5,4,2,2,2,7,7,9,7,5,4,0,0,9,9,10,9,7,5,2,0,0,2,7,4,5],times:[0,.30,.77,1,1.23,1.47,1.70,2.17,2.63,3.10,3.56,3.80,4.03,4.27,4.50,4.97,5.43,5.90,6.36,6.60,6.83,7.06,7.30,7.77,8.23,8.47,8.70,9.16,9.63,10.1,11.97]},
- {name:'Ode to Joy',notes:[4,4,5,7,7,5,4,2,0,0,2,4,4,2,2,4,4,5,7,7,5,4,2,0,0,2,4,2,0,0],times:[0,1,2,3,4,5,6,7,8,9,10,11,12,13.5,14,16,17,18,19,20,21,22,23,24,25,26,27,28,29.5,30,32].map(x=>x*.375)}
-]
-songs.forEach((s,i)=>song.add(new Option(s.name,i)))
-let ac,bank,output,url
-function reset(){save.hidden=true;preview.disabled=true;if(url)URL.revokeObjectURL(url);$('fill').style.width='0%'}
-function lock(on){file.disabled=song.disabled=make.disabled=on;preview.disabled=on||!output}
-function wait(event){return new Promise((resolve,reject)=>{
- const end=()=>{clearTimeout(timer);video.removeEventListener(event,ok);video.removeEventListener('error',fail)},ok=()=>{end();resolve()},fail=()=>{end();reject(Error('Video could not be read. Try an H.264 MP4.'))},timer=setTimeout(fail,12000)
- video.addEventListener(event,ok);video.addEventListener('error',fail)
-})}
-async function seek(t){const ready=wait('seeked');video.currentTime=t;await ready}
-function draw(source){const w=source.videoWidth||source.width,h=source.videoHeight||source.height,k=Math.min(960/w,540/h);ctx.fillStyle='black';ctx.fillRect(0,0,960,540);ctx.drawImage(source,(960-w*k)/2,(540-h*k)/2,w*k,h*k)}
+const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>$('status').textContent=s,fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
+const END=2.6
+let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
+R.SONGS.forEach(s=>{const b=document.createElement('button');b.className='song';b.type='button';b.dataset.id=s.id;b.disabled=true;b.setAttribute('aria-pressed','false');b.innerHTML='<b></b><span></span>';b.firstChild.textContent=s.name;b.onclick=()=>pick(s.id);$('songs').append(b)})
+function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync()}
+function sync(){make.disabled=busy||!plans[choice];preview.disabled=busy||!job||job.id!==choice;file.disabled=busy;document.querySelectorAll('.song').forEach(b=>b.disabled=busy||!plans[b.dataset.id])}
+function clearOutput(){save.hidden=share.hidden=true;if(url)URL.revokeObjectURL(url);url=blob=null}
+function wait(ev){return new Promise((ok,no)=>{const end=()=>{clearTimeout(t);video.removeEventListener(ev,yes);video.removeEventListener('error',bad)},yes=()=>{end();ok()},bad=()=>{end();no(Error('This video could not be read. Try an MP4 (H.264).'))},t=setTimeout(bad,15000);video.addEventListener(ev,yes);video.addEventListener('error',bad)})}
+async function seek(t){const r=wait('seeked');video.currentTime=Math.max(0,Math.min(video.duration-.05,t));await r}
+function sizeCanvas(){const w=video.videoWidth||1280,h=video.videoHeight||720,k=1280/Math.max(w,h);canvas.width=Math.round(w*k/2)*2;canvas.height=Math.round(h*k/2)*2;canvas.parentNode.style.aspectRatio=w>=h?'16/9':'9/16';canvas.hidden=false}
+function cover(img){ctx.drawImage(img,0,0,canvas.width,canvas.height)}
+const pause=()=>new Promise(r=>setTimeout(r,0))
 file.onchange=async()=>{
- reset();output=null;bank?.forEach(x=>x.frames.forEach(f=>f.close()));bank=null;make.disabled=true
  const f=file.files[0];if(!f)return
- if(f.size>150e6)return say('Trim your clip to under 150 MB first.')
- lock(true)
+ clearOutput();an=null;plans={};job?.bitmaps.flat().forEach(b=>b.close());job=null;$('found').className='';fill(0)
+ document.querySelectorAll('.song span').forEach(s=>s.textContent='')
+ document.querySelector('.drop strong').textContent=f.name
+ if(f.size>150e6){sync();return say('That file is over 150 MB. Trim it to a shorter clip first.')}
+ busy=true;sync()
  try{
- if(video.src)URL.revokeObjectURL(video.src)
- const ready=wait('loadedmetadata');video.src=URL.createObjectURL(f);await ready
- if(!(video.duration>=5.95&&video.duration<=60.1))throw Error('Choose a video between 6 and 60 seconds.')
- await seek(.05);draw(video);say('Ready. Keep this tab open while your video records.');make.disabled=false
- }catch(e){say(e.message)}finally{file.disabled=song.disabled=false}
+  if(video.src)URL.revokeObjectURL(video.src)
+  const meta=wait('loadedmetadata');video.src=URL.createObjectURL(f);await meta
+  if(!(video.duration>=5.9&&video.duration<=60.5))throw Error('Choose a clip between 6 and 60 seconds long.')
+  sizeCanvas();await seek(Math.min(1,video.duration/2));cover(video)
+  say('Listening to your engine…');fill(15);await pause()
+  ac??=new AudioContext()
+  let audio;try{audio=await ac.decodeAudioData(await f.arrayBuffer())}catch{throw Error('Could not read the sound in this video. Try an MP4 with AAC audio.')}
+  sr=audio.sampleRate;mono=new Float32Array(audio.length)
+  for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}
+  fill(45);await pause()
+  an=R.analyze(mono,sr)
+  if(an.cands.length<3)throw Error('Not enough steady engine sound in this clip. Try one with longer pulls and less wind or talking.')
+  let best=null
+  for(const s of R.SONGS){try{plans[s.id]=R.plan(s,an)}catch{continue}const p=plans[s.id];document.querySelector(`.song[data-id="${s.id}"] span`).textContent=p.match+'% match';if(!best||p.match>plans[best].match)best=s.id}
+  fill(100)
+  $('found').textContent=`Found ${an.sections} steady engine section${an.sections===1?'':'s'}, from ${R.noteName(an.low)} up to ${R.noteName(an.high)}. Match shows how little tuning each song needs.`;$('found').className='on'
+  busy=false;pick(best);say('Your engine is ready. Pick a song, then make your video.')
+ }catch(e){say(e.message);fill(0)}finally{busy=false;sync()}
 }
-song.onchange=()=>{reset();output=null;say('Ready to make the next tune.')}
-// Estimate the dominant engine harmonic from a windowed sample.
-function pitch(a,sr){
- let best=0,hz=0
- const x=Array.from({length:Math.floor(.13*sr/4)},(_,i)=>a[i*4]*(1-Math.cos(2*Math.PI*i*4/(.13*sr))))
- for(let f=125;f<=550;f+=2){
- let u=0,v=0,c=2*Math.cos(8*Math.PI*f/sr)
- for(const y of x){let z=y+c*u-v;v=u;u=z}
- const power=u*u+v*v-c*u*v
- if(power>best){best=power;hz=f}
- }
- return hz
+async function build(){
+ const p=plans[choice],out=R.render(p,mono,sr),times=R.frameTimes(p,72)
+ const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
+ const octx=off.getContext('2d'),bitmaps=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
+ for(const list of times){const row=[];for(const t of list){await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await createImageBitmap(off));n++;fill(n/total*100);say(`Collecting footage · ${n} / ${total}`)}bitmaps.push(row)}
+ const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
+ return{id:choice,plan:p,buf,times,bitmaps}
 }
-async function sample(){
- let audio
- try{audio=await ac.decodeAudioData(await file.files[0].arrayBuffer())}catch{throw Error('Could not read audio. Try an MP4 with AAC engine audio.')}
- const sr=audio.sampleRate, data=audio.getChannelData(0), clips=[]
- for(let j=0;j<7;j++){
- let best=0,at=0
- for(let t=.06+j*(Math.min(audio.duration,video.duration)-.65)/7;t<.06+(j+1)*(Math.min(audio.duration,video.duration)-.65)/7;t+=.08){
- let sum=0;for(let i=0;i<.16*sr;i+=12)sum+=data[Math.floor(t*sr)+i]**2
- if(sum>best){at=t;best=sum}
- }
- if(best<.001)throw Error('A section is silent. Try a clip with continuous engine sound.')
- const start=Math.floor(at*sr),a=data.slice(start,start+Math.floor(.48*sr)),hz=pitch(a,sr)
- if(!hz)throw Error('Could not detect an engine tone.')
- clips.push({at,a,sr,hz,frames:[]})
- }
- clips.sort((a,b)=>a.hz-b.hz)
- for(const clip of clips){
- say('Sampling engine and footage · '+(clips.indexOf(clip)+1)+' / 7')
- for(let k=0;k<8;k++){await seek(clip.at+k/16);draw(video);clip.frames.push(await createImageBitmap(canvas))}
- }
- return clips
+function frameFor(j,e,t){const seg=j.plan.segments.indexOf(e.seg),ts=j.times[seg],src=e.src[Math.min(e.src.length-1,Math.max(0,Math.floor((t-e.start)*30)))];let k=0;for(let i=1;i<ts.length;i++)if(Math.abs(ts[i]-src)<Math.abs(ts[k]-src))k=i;return j.bitmaps[seg][k]}
+function overlay(j,t,ev){
+ const W=canvas.width,H=canvas.height,u=Math.min(W,H)/720,ps=j.plan.events.filter(e=>e.n!==null),lo=Math.min(...ps.map(e=>e.n)),hi=Math.max(...ps.map(e=>e.n))
+ ctx.save();ctx.textBaseline='top'
+ ctx.font=`700 ${19*u}px Arial`;const bw=Math.max(ctx.measureText(j.plan.song.name).width,200*u);ctx.fillStyle='rgba(5,5,5,.72)';ctx.fillRect(24*u,24*u,Math.min(W-48*u,bw+30*u),80*u)
+ ctx.fillStyle='#20C933';ctx.font=`900 ${15*u}px Arial`;ctx.fillText('REV TUNES',38*u,34*u);ctx.fillStyle='#fff';ctx.font=`700 ${19*u}px Arial`;ctx.fillText(j.plan.song.name,38*u,54*u);ctx.fillStyle='rgba(255,255,255,.75)';ctx.font=`700 ${13*u}px Arial`;ctx.fillText('799motorsport.com/rev-tunes',38*u,80*u)
+ const rh=56*u,ry=H-rh-22*u,rw=W-48*u,dur=j.plan.duration,win=Math.min(dur,6),t0=Math.max(0,Math.min(dur-win,t-win*.35))
+ ctx.fillStyle='rgba(5,5,5,.55)';ctx.fillRect(24*u,ry,rw,rh);ctx.save();ctx.beginPath();ctx.rect(24*u,ry,rw,rh);ctx.clip()
+ for(const e of ps){if(e.start+e.dur<t0||e.start>t0+win)continue;const x=24*u+(e.start-t0)/win*rw,w=Math.max(2,e.dur/win*rw-3*u),y=ry+8*u+(hi===lo?.5:(hi-e.n)/(hi-lo))*(rh-24*u);ctx.fillStyle=e===ev?'#20C933':'rgba(255,255,255,.45)';ctx.fillRect(x,y,w,8*u)}
+ ctx.fillStyle='#fff';ctx.fillRect(24*u+(t-t0)/win*rw,ry,2*u,rh);ctx.restore()
+ ctx.restore()
 }
-function compose(s){
- const sr=ac.sampleRate,b=ac.createBuffer(1,Math.ceil(sr*s.times.at(-1)),sr),out=b.getChannelData(0)
- s.notes.forEach((n,i)=>{
- const clip=bank[[0,2,4,5,7,9,10].indexOf(n)],rate=261.626*2**(n/12)/clip.hz, len=Math.floor((s.times[i+1]-s.times[i]-.045)*sr),start=Math.round(s.times[i]*sr)
- const period=clip.sr/clip.hz,loop=Math.round(.135*clip.hz)*period,fade=clip.sr*.025
- let peak=.001
- for(let k=0;k<len;k++){
- let p=k*rate*clip.sr/sr
- if(p>=loop)p=loop+(p-loop)%loop
- let v=clip.a[Math.floor(p)]
- if(p>=2*loop-fade){let m=(p-2*loop+fade)/fade;v=v*(1-m)+clip.a[Math.floor(p-loop)]*m}
- out[start+k]=v*Math.min(1,k/(sr*.009),(len-k)/(sr*.03));peak=Math.max(peak,Math.abs(out[start+k]))
- }
- for(let k=0;k<len;k++)out[start+k]*=.88/peak
- })
- return b
+function endCard(j,k){
+ const W=canvas.width,H=canvas.height,u=Math.min(W,H)/720
+ ctx.fillStyle=`rgba(5,5,5,${Math.min(.88,k*3)})`;ctx.fillRect(0,0,W,H);ctx.globalAlpha=Math.min(1,k*3);ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.fillStyle='#20C933';ctx.font=`900 ${20*u}px Arial`;ctx.fillText('MADE WITH',W/2,H/2-88*u)
+ ctx.fillStyle='#fff';ctx.font=`italic 900 ${86*u}px Arial`;ctx.fillText('REV TUNES',W/2,H/2-20*u)
+ ctx.font=`700 ${26*u}px Arial`;ctx.fillText('799motorsport.com/rev-tunes',W/2,H/2+52*u)
+ ctx.fillStyle='rgba(255,255,255,.7)';ctx.font=`900 ${17*u}px Arial`;ctx.fillText('799 MOTORSPORT · @scirocco.799',W/2,H/2+104*u)
+ ctx.globalAlpha=1;ctx.textAlign='left'
 }
 async function play(record){
- lock(true)
+ busy=true;sync()
  try{
- await ac.resume()
- const s=songs[song.value],src=ac.createBufferSource();src.buffer=output;src.connect(ac.destination)
- let rec,done
- if(record){
- const dest=ac.createMediaStreamDestination();src.connect(dest)
- const stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0])
- const mimeType=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
- if(!mimeType)throw Error('Recording unavailable. Try a recent Chrome or Safari.')
- rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:4500000})
- const parts=[];rec.ondataavailable=e=>parts.push(e.data)
- done=new Promise(resolve=>rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());resolve(new Blob(parts,{type:mimeType}))})
- rec.start()
- }
- say(record?'Recording · keep this page visible':'Playing preview')
- const start=ac.currentTime;let frame
- function tick(){
- const t=ac.currentTime-start,i=Math.max(0,s.notes.findLastIndex((_,j)=>s.times[j]<=t)),clip=bank[[0,2,4,5,7,9,10].indexOf(s.notes[i])]
- draw(clip.frames[Math.floor((t-s.times[i])*16)%8]);$('fill').style.width=Math.min(100,t/output.duration*100)+'%';frame=requestAnimationFrame(tick)
- }
- tick();await new Promise(resolve=>{src.onended=resolve;src.start()});cancelAnimationFrame(frame)
- if(rec){rec.stop();const blob=await done;if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');save.href=url=URL.createObjectURL(blob);save.download='799-'+s.name.replaceAll(' ','-')+(blob.type.includes('mp4')?'.mp4':'.webm');save.hidden=false;save.textContent='Save video · '+save.download.split('.').pop().toUpperCase()}
- say('Ready · '+s.name)
- }finally{lock(false)}
+  await ac.resume()
+  const j=job,src=ac.createBufferSource();src.buffer=j.buf;src.connect(ac.destination)
+  let rec,done
+  if(record){
+   const mimeType=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))
+   if(!mimeType)throw Error('This browser cannot record video. Try a recent Chrome or Safari.')
+   const dest=ac.createMediaStreamDestination();src.connect(dest)
+   const stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0])
+   rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:6e6});const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data)
+   done=new Promise(r=>rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());r(new Blob(parts,{type:mimeType.split(';')[0]}))})
+   rec.start(250)
+  }
+  say(record?'Recording your video. Keep this page open and on screen.':'Playing preview')
+  const ev=j.plan.events,dur=j.plan.duration,total=dur+(record?END:.4),start=ac.currentTime+.08;let last=null,i=0,raf
+  await new Promise(resolve=>{
+   function tick(){
+    const t=ac.currentTime-start
+    if(t>=0){while(i+1<ev.length&&ev[i+1].start<=t)i++
+     const e=ev[i];if(e.seg&&t<e.start+e.dur+.4)last=frameFor(j,e,Math.min(t,e.start+e.dur))
+     if(last)cover(last)
+     if(t<dur+.3)overlay(j,Math.min(t,dur),e.seg&&t<e.start+e.dur?e:null);else if(record)endCard(j,(t-dur-.3)/(END-.3))
+     fill(t/total*100)}
+    if(t>=total)return resolve();raf=requestAnimationFrame(tick)
+   }
+   src.start(start);tick()
+  })
+  cancelAnimationFrame(raf)
+  if(rec){rec.stop();blob=await done;if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false
+   const shareFile=new File([blob],save.download,{type:blob.type});share.hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));share.onclick=()=>navigator.share({files:[shareFile],title:'Rev Tunes',text:'My engine playing '+j.plan.song.name+' · 799motorsport.com/rev-tunes'}).catch(()=>{})
+   say('Done. Save it or share it, then try another song.')}
+  else say('Preview finished.')
+ }finally{busy=false;sync()}
 }
-make.onclick=async()=>{reset();lock(true);try{ac??=new AudioContext();await ac.resume();say('Reading engine audio…');bank??=await sample();output=compose(songs[song.value]);await play(true)}catch(e){say(e.message);lock(false)}}
+make.onclick=async()=>{clearOutput();busy=true;sync();try{ac??=new AudioContext();await ac.resume();if(!job||job.id!==choice){job?.bitmaps.flat().forEach(b=>b.close());job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}}
 preview.onclick=()=>play(false).catch(e=>say(e.message))
-</script></html>
+</script>
+<footer class="site-footer"><div class="site-footer-inner"><div>© <span class="site-footer-year">2026</span> 799 Motorsport LLC</div><div>Hill Climb Racing</div><div class="site-footer-links"><a href="/mountain-run/">Play Mountain Run</a><a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg>@scirocco.799</a></div></div><script>document.querySelectorAll('.site-footer-year').forEach(function(e){e.textContent=new Date().getFullYear()})</script></footer></body></html>
