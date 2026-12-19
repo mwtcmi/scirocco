@@ -125,9 +125,10 @@ function sizeCanvas(){const w=video.videoWidth||1280,h=video.videoHeight||720,k=
 function cover(img){try{ctx.drawImage(img,0,0,canvas.width,canvas.height)}catch{}}
 const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
-let cancel=false
+let cancel=false,lastErr=''
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return
+ lastErr=''
  // Clear the picker so choosing the same video again still counts as a new choice.
  try{file.value=''}catch{}
  try{$('demo').pause()}catch{}
@@ -157,7 +158,7 @@ file.onchange=async()=>{
   let peak=0;for(let i=0;i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
   if(peak<.003)throw Error('The sound in this video is silent. Try the original clip from your camera or phone, with the engine audible.')
   await finish()
- }catch(e){say(e.message);fill(0)}finally{busy=false;sync()}
+ }catch(e){lastErr=e.message;say(e.message);fill(0)}finally{busy=false;sync()}
 }
 // Fallback for videos too big to decode at once: play it through and record the sound.
 function listen(){
@@ -298,7 +299,7 @@ make.onclick=async()=>{
  if(busy)return say('Still working: '+(sayBase||'please wait')+' Hang on a moment.')
  unlock()
  if(needListen){busy=true;sync();try{await listen()}catch(e){say(e.message);fill(0)}finally{busy=false;sync()}return}
- if(!an)return say('Choose your track video first, in step 01.')
+ if(!an)return say(lastErr?'That video didn’t work: '+lastErr+' Choose a different clip in step 01.':'Choose your track video first, in step 01.')
  if(!plans[choice])return say('Pick a song first, in step 02.')
  clearOutput();busy=true;sync();showStage()
  try{await ac.resume();if(!job||job.id!==choice){freeJob(job);job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}
