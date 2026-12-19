@@ -111,7 +111,7 @@ showTab(tab)
 // Keep the song list the height of the longest tab so the page below never jumps.
 function lockSongs(){const box=$('songs'),cur=tab;box.style.minHeight='';let h=0;for(const [id] of R.CATS){showTab(id);h=Math.max(h,box.offsetHeight)}showTab(cur);box.style.minHeight=h+'px'}
 lockSongs();addEventListener('resize',lockSongs)
-const DBG=/[?&]debug=1/.test(location.search),T0=Date.now();function log(m){if(!DBG)return;const d=$('dbg');d.hidden=false;d.textContent+=((Date.now()-T0)/1000).toFixed(1)+'s '+m+'\n'}
+const DBG=/[?&]debug=1/.test(location.search),T0=Date.now();function log(m){if(!DBG)return;const d=$('dbg');d.hidden=false;const line=new Date().toTimeString().slice(0,8)+' '+m+'\n';d.textContent+=line;try{sessionStorage.revlog=(sessionStorage.revlog||'').slice(-6000)+line}catch{}}if(DBG){try{if(sessionStorage.revlog){$('dbg').hidden=false;$('dbg').textContent=sessionStorage.revlog+'--- page loaded again ---\n'}}catch{}log('page loaded '+navigator.userAgent.replace(/.*(iPhone OS [\d_]+|Version\/[\d.]+|Chrome\/[\d.]+).*/,'$1'));addEventListener('pageshow',e=>log('pageshow persisted='+e.persisted));document.addEventListener('visibilitychange',()=>log('visibility '+document.visibilityState));addEventListener('focus',()=>log('window focus, files='+(file.files?file.files.length:'?')))}
 let sayBase='',sayAt=0;addEventListener('error',e=>log('ERROR '+e.message+' @'+e.lineno));addEventListener('error',e=>say('Something went wrong: '+(e.message||'unknown')+'. Please screenshot this.'));addEventListener('unhandledrejection',e=>say('Something went wrong: '+((e.reason&&e.reason.message)||e.reason||'unknown')+'. Please screenshot this.'));setInterval(()=>{if(!busy||!sayBase.endsWith('…'))return;const n=Math.round((Date.now()-sayAt)/1000);if(n<3)return;const t=sayBase+' '+n+'s';$('status').textContent=t;$('status2').textContent=t},1000)
 let needListen=false;setTimeout(()=>sync())
 function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync();if(!an&&!busy)say('Good pick. Now choose your track video in step 01.')}
@@ -126,12 +126,15 @@ function sizeCanvas(){const w=video.videoWidth||1280,h=video.videoHeight||720,k=
 function cover(img){try{ctx.drawImage(img,0,0,canvas.width,canvas.height)}catch{}}
 const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
-let cancel=false,lastErr=''
+let cancel=false,lastErr='',handled=null
+file.addEventListener('click',()=>{log('picker opened');try{file.value=''}catch{}handled=null;try{$('demo').pause()}catch{}})
+file.addEventListener('input',()=>{log('input event, files='+file.files.length);if(file.files[0]&&file.files[0]!==handled)file.onchange()})
+const recheck=()=>setTimeout(()=>{if(file.files&&file.files[0]&&file.files[0]!==handled){log('picked up file on return');file.onchange()}},600)
+addEventListener('focus',recheck);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recheck()})
 file.onchange=async()=>{
- const f=file.files[0];log('file chosen: '+(f?f.name+' '+f.size+' '+f.type:'none'));if(!f)return
+ const f=file.files[0];log('file chosen: '+(f?f.name+' '+f.size+' '+f.type:'none'));if(!f||f===handled)return
+ handled=f
  lastErr=''
- // Clear the picker so choosing the same video again still counts as a new choice.
- try{file.value=''}catch{}
  try{$('demo').pause()}catch{}
  if(busy){cancel=true;await new Promise(r=>setTimeout(r,400))}cancel=false
  clearOutput();an=null;mono=null;plans={};needListen=false;freeJob(job);job=null;$('found').className='';fill(0)
