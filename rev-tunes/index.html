@@ -127,6 +127,8 @@ function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData
 let cancel=false
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return
+ // Clear the picker so choosing the same video again still counts as a new choice.
+ try{file.value=''}catch{}
  try{$('demo').pause()}catch{}
  if(busy){cancel=true;await new Promise(r=>setTimeout(r,400))}cancel=false
  clearOutput();an=null;mono=null;plans={};needListen=false;freeJob(job);job=null;$('found').className='';fill(0)
