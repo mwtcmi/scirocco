@@ -127,7 +127,7 @@ function cover(img){try{ctx.drawImage(img,0,0,canvas.width,canvas.height)}catch{
 const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
 let cancel=false,lastErr='',handled=null
-file.addEventListener('click',()=>{log('picker opened');try{file.value=''}catch{}handled=null;try{$('demo').pause()}catch{}})
+file.addEventListener('click',()=>log('picker opened'))
 file.addEventListener('input',()=>{log('input event, files='+file.files.length);if(file.files[0]&&file.files[0]!==handled)file.onchange()})
 const recheck=()=>setTimeout(()=>{if(file.files&&file.files[0]&&file.files[0]!==handled){log('picked up file on return');file.onchange()}},600)
 addEventListener('focus',recheck);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recheck()})
