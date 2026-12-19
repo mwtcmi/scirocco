@@ -43,7 +43,7 @@ main{max-width:1180px;margin:auto;padding:44px 26px 80px}.eyebrow{font-size:12px
 <section class="how"><h2>How it works</h2><div><b>01 / LISTEN</b><p>Rev Tunes tracks your engine's pitch through the whole clip and finds every stretch where it holds a steady note.</p></div><div><b>02 / MATCH</b><p>It picks the key that suits your engine, then chooses the moment in your lap that's already closest to each note in the song.</p></div><div><b>03 / PLAY</b><p>Each note is tuned the last little bit and played over the footage from that moment, so you see the car when you hear it.</p></div></section>
 <p class="tips">Everything happens in your browser. Your footage is never uploaded. Longer pulls through more of the rev range give more notes to work with, so a full lap beats a short burst. Keep the page open and visible while your video records. Post it and tag <a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer">@scirocco.799</a>, we'd love to hear your car.</p></main>
 <video id="video" muted playsinline preload="auto" hidden></video>
-<script src="engine.js?v=1"></script>
+<script src="engine.js?v=1"></script><script src="audio.js?v=1"></script>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>$('status').textContent=s,fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
@@ -79,11 +79,13 @@ file.onchange=async()=>{
   sizeCanvas();await seek(Math.min(1,video.duration/2));cover(video)
   say('Reading your engine sound…');fill(15);await pause()
   unlock()
-  let audio=null
-  if(f.size<=300e6)try{audio=await decode(await f.arrayBuffer())}catch{}
-  if(!audio){needListen=true;say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
-  sr=audio.sampleRate;mono=new Float32Array(audio.length)
-  for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}
+  mono=null
+  try{const got=await RevAudio.fromFile(f,ac,p=>fill(15+p*30));mono=got.data;sr=got.sampleRate}
+  catch(e){if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
+  if(!mono&&f.size<=300e6)try{const audio=await decode(await f.arrayBuffer());sr=audio.sampleRate;mono=new Float32Array(audio.length);for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}}catch{}
+  if(!mono){needListen=true;say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
+  let peak=0;for(let i=0;i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
+  if(peak<.003)throw Error('The sound in this video is silent. Try the original clip from your camera or phone, with the engine audible.')
   await finish()
  }catch(e){say(e.message);fill(0)}finally{busy=false;sync()}
 }
