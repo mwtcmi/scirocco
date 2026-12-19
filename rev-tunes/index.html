@@ -113,7 +113,7 @@ function lockSongs(){const box=$('songs'),cur=tab;box.style.minHeight='';let h=0
 lockSongs();addEventListener('resize',lockSongs)
 let needListen=false;setTimeout(()=>sync())
 function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync();if(!an&&!busy)say('Good pick. Now choose your track video in step 01.')}
-function sync(){make.disabled=busy;make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=busy;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
+function sync(){make.disabled=busy;make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=false;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
 function clearOutput(){save.hidden=share.hidden=true;if(url)URL.revokeObjectURL(url);url=blob=null}
 // iPhones only start sound after a tap, so wake the audio on the first touch.
 function unlock(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}}
@@ -121,11 +121,14 @@ function unlock(){try{ac??=new(window.AudioContext||window.webkitAudioContext)()
 function wait(ev){return new Promise((ok,no)=>{const end=()=>{clearTimeout(t);video.removeEventListener(ev,yes);video.removeEventListener('error',bad)},yes=()=>{end();ok()},bad=()=>{end();no(Error('This video could not be opened on this device. Try exporting it as an MP4.'))},t=setTimeout(bad,20000);video.addEventListener(ev,yes);video.addEventListener('error',bad)})}
 async function seek(t){const r=wait('seeked');video.currentTime=Math.max(0,Math.min(video.duration-.05,t));await r}
 function sizeCanvas(){const w=video.videoWidth||1280,h=video.videoHeight||720,k=1280/Math.max(w,h);canvas.width=Math.round(w*k/2)*2;canvas.height=Math.round(h*k/2)*2;canvas.parentNode.style.aspectRatio=w>=h?'16/9':'9/16';canvas.hidden=false;$('idle').hidden=true}
-function cover(img){ctx.drawImage(img,0,0,canvas.width,canvas.height)}
+function cover(img){try{ctx.drawImage(img,0,0,canvas.width,canvas.height)}catch{}}
 const pause=()=>new Promise(r=>setTimeout(r,30))
 function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
+let cancel=false
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return
+ try{$('demo').pause()}catch{}
+ if(busy){cancel=true;await new Promise(r=>setTimeout(r,400))}cancel=false
  clearOutput();an=null;mono=null;plans={};needListen=false;freeJob(job);job=null;$('found').className='';fill(0)
  document.querySelectorAll('.song span').forEach(s=>s.textContent='')
  document.querySelector('.drop strong').textContent=f.name
@@ -136,7 +139,7 @@ file.onchange=async()=>{
   const meta=wait('loadedmetadata');video.src=URL.createObjectURL(f);video.load();await meta
   if(!(video.duration>=5.9))throw Error('This clip is too short. Choose one at least 6 seconds long.')
   if(video.duration>180.5)throw Error('This clip is over 3 minutes. Trim it in your Photos app first, then choose it again.')
-  try{await video.play();video.pause()}catch{}
+  try{await Promise.race([video.play(),new Promise(r=>setTimeout(r,1500))]);video.pause()}catch{}
   sizeCanvas();await seek(Math.min(1,video.duration/2));cover(video)
   say('Reading your engine sound…');fill(15);await pause()
   unlock()
@@ -186,18 +189,18 @@ async function finish(){
 // Footage plays at normal speed for each note (only the sound is tuned), so
 // grab every frame of each section at 24 fps and keep them as small JPEGs.
 const FPS=24
-function freeJob(j){j?.cache?.forEach(b=>b&&b.close&&b.close())}
+function freeJob(j){j?.cache?.clear()}
 async function build(){
  const p=plans[choice],out=R.render(p,mono,sr)
  const times=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);const n=Math.max(1,Math.ceil(Math.min(3,d+.1)*FPS));return Array.from({length:n},(_,k)=>Math.min(video.duration-.05,g.t0+k/FPS))})
  const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
  const octx=off.getContext('2d'),blobs=[],total=times.reduce((a,t)=>a+t.length,0);let n=0
- for(const list of times){const row=[];for(const t of list){await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
+ for(const list of times){const row=[];for(const t of list){if(cancel)throw Error('Stopped. Starting over with your new video.');await seek(t);octx.drawImage(video,0,0,fw,fh);row.push(await new Promise(r=>off.toBlob(r,'image/jpeg',.82)));n++;if(n%4===0){fill(n/total*100);say(`Collecting footage · ${Math.round(n/total*100)}%`)}}blobs.push(row)}
  const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
  return{id:choice,plan:p,buf,blobs,cache:new Map()}
 }
-function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b);else b.close()},()=>{})
- if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b){b.close();j.cache.delete(k2)}}}}
+function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b)},()=>{})
+ if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b)j.cache.delete(k2)}}}
 function prefetch(j,i,k){const ev=j.plan.events,e=ev[i];if(e&&e.seg){const s=j.plan.segments.indexOf(e.seg);for(let m=k;m<k+8;m++)want(j,s,m)}for(let x=i+1;x<Math.min(ev.length,i+3);x++){const f=ev[x];if(f.seg){const s=j.plan.segments.indexOf(f.seg);for(let m=0;m<6;m++)want(j,s,m);break}}}
 async function preroll(j){prefetch(j,0,0);const ev=j.plan.events;for(let i=0;i<ev.length&&i<4;i++)if(ev[i].seg){const s=j.plan.segments.indexOf(ev[i].seg);for(let m=0;m<6;m++)want(j,s,m)}const t=Date.now();while([...j.cache.values()].some(v=>v===null)&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,20))}
 function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),row=j.blobs[s],k=Math.min(row.length-1,Math.max(0,Math.floor((t-e.start)*FPS)));prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
@@ -264,6 +267,7 @@ async function play(record){
   }
   say(record?'Recording your video. Keep this page open and on screen.':'Playing preview')
   const ev=j.plan.events,dur=j.plan.duration,total=dur+(record?END:.4),start=ac.currentTime+.08;let last=null,i=0,raf
+  const wall=performance.now();let lastT=-1,stuck=wall
   await new Promise(resolve=>{
    function tick(){
     const t=ac.currentTime-start
@@ -272,11 +276,13 @@ async function play(record){
      if(last)cover(last)
      if(t<dur+.3)overlay(j,Math.min(t,dur),e.seg&&t<e.start+e.dur?e:null);else if(record)endCard(j,(t-dur-.3)/(END-.3),t)
      fill(t/total*100)}
-    if(t>=total)return resolve();raf=requestAnimationFrame(tick)
+    const now=performance.now();if(t!==lastT){lastT=t;stuck=now}else if(now-stuck>1200){ac.resume();stuck=now}
+    if(t>=total||cancel||now-wall>(total+8)*1000)return resolve();raf=requestAnimationFrame(tick)
    }
    src.start(start);tick()
   })
   cancelAnimationFrame(raf)
+  if(cancel){if(rec)rec.stop();return}
   if(rec){rec.stop();blob=await done;if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false
    const shareFile=new File([blob],save.download,{type:blob.type});share.hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));share.onclick=()=>navigator.share({files:[shareFile],title:'Rev Tunes',text:'My engine playing '+j.plan.song.name+' · 799motorsport.com/rev-tunes'}).catch(()=>{})
    say('Done. Save it or share it, then try another song.')}
