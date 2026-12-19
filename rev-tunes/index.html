@@ -95,7 +95,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <section class="news-band" id="news"><div class="wrap news-grid"><div><div class="kicker">Follow the 2027 season</div><h2>799<br><span>News.</span></h2></div><div class="news-copy"><p>Race results, new Paddock Store gear and where to find 799 next. A few emails a season.</p><form class="news-form" data-news-form novalidate><div class="news-row"><input type="text" name="firstName" placeholder="First name" autocomplete="given-name" aria-label="First name" maxlength="60"><input type="email" name="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required maxlength="254"><button type="submit">Sign Me Up</button></div><input class="news-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="news-msg" role="status"></p><p class="news-fine">We'll email you once to confirm. Unsubscribe any time. <a href="/privacy">Privacy</a></p></form></div></div></section>
 </main>
 <video id="video" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
-<script src="engine.js?v=11"></script><script src="audio.js?v=2"></script>
+<script src="engine.js?v=12"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{if(!/^Collecting footage · \d*[1-9]%/.test(s)||/ (25|50|75)%/.test(s))log('» '+s);sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
