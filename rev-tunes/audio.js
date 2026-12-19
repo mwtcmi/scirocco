@@ -143,7 +143,8 @@
         const dec = new AudioDecoder({ output: d => { const n = d.numberOfFrames, mix = new Float32Array(n), tmp = new Float32Array(n); rate = d.sampleRate; for (let c = 0; c < d.numberOfChannels; c++) { d.copyTo(tmp, { planeIndex: c, format: 'f32-planar' }); for (let i = 0; i < n; i++) mix[i] += tmp[i] / d.numberOfChannels; } d.close(); parts.push(mix); len += n; }, error: e => { failed = e; } });
         dec.configure(config);
         frames.forEach((f, i) => dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(i * 1024 / info.freq * 1e6), data: f })));
-        await dec.flush(); dec.close();
+        // Some browsers never finish here; give up after 15 s and use the ADTS route.
+        await Promise.race([dec.flush(), new Promise((_, no) => setTimeout(() => no(Error('decoder timeout')), 15000))]); try { dec.close(); } catch (e) {}
         if (!failed && len) { const data = new Float32Array(len); let o = 0; for (const p of parts) { data.set(p, o); o += p.length; } return { data, sampleRate: rate }; }
       }
     } catch (e) { /* fall through to the ADTS route */ }
