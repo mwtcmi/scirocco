@@ -43,7 +43,7 @@ main{max-width:1180px;margin:auto;padding:44px 26px 80px}.eyebrow{font-size:12px
 <section class="how"><h2>How it works</h2><div><b>01 / LISTEN</b><p>Rev Tunes tracks your engine's pitch through the whole clip and finds every stretch where it holds a steady note.</p></div><div><b>02 / MATCH</b><p>It picks the key that suits your engine, then chooses the moment in your lap that's already closest to each note in the song.</p></div><div><b>03 / PLAY</b><p>Each note is tuned the last little bit and played over the footage from that moment, so you see the car when you hear it.</p></div></section>
 <p class="tips">Everything happens in your browser. Your footage is never uploaded. Longer pulls through more of the rev range give more notes to work with, so a full lap beats a short burst. Keep the page open and visible while your video records. Post it and tag <a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer">@scirocco.799</a>, we'd love to hear your car.</p></main>
 <video id="video" muted playsinline preload="auto" hidden></video>
-<script src="engine.js?v=5"></script><script src="audio.js?v=1"></script>
+<script src="engine.js?v=6"></script><script src="audio.js?v=1"></script>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>$('status').textContent=s,fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
