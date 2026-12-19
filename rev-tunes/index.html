@@ -197,13 +197,13 @@ function brandRow(x,y,u,size){
 function overlay(j,t,ev){
  const W=canvas.width,H=canvas.height,u=Math.min(W,H)/720,ps=j.plan.events.filter(e=>e.n!==null),lo=Math.min(...ps.map(e=>e.n)),hi=Math.max(...ps.map(e=>e.n))
  ctx.save()
- // Lower-third style badge: logo, wordmark, song.
- ctx.font=`700 ${17*u}px Arial`;const songW=ctx.measureText('REV TUNES  ·  '+j.plan.song.name.toUpperCase()).width
- ctx.font=`900 ${42*.42*u}px Arial`;const markW=42*1.22*u+ctx.measureText('799 MOTORSPORT').width
- const bw=Math.min(W-48*u,Math.max(songW,markW)+36*u)
- ctx.fillStyle='rgba(5,5,5,.78)';ctx.fillRect(24*u,24*u,bw,92*u);ctx.fillStyle='#20C933';ctx.fillRect(24*u,24*u,5*u,92*u)
- brandRow(42*u,34*u,u,42)
- ctx.textBaseline='middle';ctx.font=`700 ${17*u}px Arial`;ctx.fillStyle='#20C933';ctx.fillText('REV TUNES',42*u,98*u);const rw=ctx.measureText('REV TUNES  ·  ').width;ctx.fillStyle='#fff';ctx.fillText(j.plan.song.name.toUpperCase(),42*u+rw,98*u)
+ // Small corner tag: wordmark and song, no logo.
+ const tx=20*u,ty=20*u,pad=10*u;ctx.textBaseline='middle';ctx.textAlign='left'
+ ctx.font=`900 ${14*u}px Arial`;const w799=ctx.measureText('799 ').width,wm=w799+ctx.measureText('MOTORSPORT').width
+ ctx.font=`700 ${12*u}px Arial`;const name=j.plan.song.name,ws=ctx.measureText(name).width
+ ctx.fillStyle='rgba(5,5,5,.6)';ctx.fillRect(tx,ty,Math.max(wm,ws)+pad*2,44*u)
+ ctx.font=`900 ${14*u}px Arial`;ctx.fillStyle='#fff';ctx.fillText('799',tx+pad,ty+15*u);ctx.fillStyle='#20C933';ctx.fillText('MOTORSPORT',tx+pad+w799,ty+15*u)
+ ctx.font=`700 ${12*u}px Arial`;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(name,tx+pad,ty+31*u)
  // Moving note strip.
  const rh=56*u,ry=H-rh-22*u,rw2=W-48*u,dur=j.plan.duration,win=Math.min(dur,6),t0=Math.max(0,Math.min(dur-win,t-win*.35))
  ctx.fillStyle='rgba(5,5,5,.55)';ctx.fillRect(24*u,ry,rw2,rh);ctx.save();ctx.beginPath();ctx.rect(24*u,ry,rw2,rh);ctx.clip()
