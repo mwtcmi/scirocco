@@ -126,7 +126,7 @@
       [0,1],[4,1],[5,1], [7,4], [null,1],[0,1],[4,1],[5,1], [7,4],
       [null,2],[4,1],[5,1], [7,2],[4,2], [0,2],[2,2], [0,4]] }
   ];
-  const CATS = [['christmas', 'Christmas'], ['memes', 'Memes'], ['classics', 'Classics'], ['party', 'Party']];
+  const CATS = [['christmas', 'Holiday'], ['memes', 'Memes'], ['classics', 'Classics'], ['party', 'Party']];
 
   const cents = (a, b) => 1200 * Math.log2(a / b);
   const noteName = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
