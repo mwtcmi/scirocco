@@ -268,24 +268,19 @@ function overlay(j,t,ev){
  ctx.fillStyle='#fff';ctx.fillRect(24*u+(t-t0)/win*rw2,ry,2*u,rh);ctx.restore()
  ctx.restore()
 }
-// Animated 799 end card.
+// Animated 799 end card: green wipe, equalizer bars, wordmark and web address.
 function endCard(j,k,t){
  const W=canvas.width,H=canvas.height,u=Math.min(W,H)/720,ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3)
- // Green slash wipes across, then black panel.
  const a=ease(k*3.2);ctx.save();ctx.fillStyle='#20C933';ctx.beginPath();const sx=-W*.4+a*W*1.8;ctx.moveTo(sx-W*.5,0);ctx.lineTo(sx+W*.1,0);ctx.lineTo(sx-W*.2,H);ctx.lineTo(sx-W*.8,H);ctx.fill()
  ctx.globalAlpha=ease((k-.12)*4);ctx.fillStyle='#050505';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1
- // Equalizer bars.
  const bars=40,bwid=W/bars;ctx.fillStyle='rgba(32,201,51,.22)'
  for(let i=0;i<bars;i++){const h=(.25+.75*Math.abs(Math.sin(t*5.3+i*1.7)*Math.sin(t*2.1+i*.63)))*H*.22*ease((k-.15)*3);ctx.fillRect(i*bwid+2*u,H-h,bwid-4*u,h)}
- const s=ease((k-.2)*3),cx=W/2,cy=H/2-90*u
- ctx.globalAlpha=s
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${72*u}px Arial`;const w1=ctx.measureText('799 ').width,w2=ctx.measureText('MOTORSPORT').width,x0=cx-(w1+w2)/2
- ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('799',x0,cy+52*u);ctx.fillStyle='#20C933';ctx.fillText('MOTORSPORT',x0+w1,cy+52*u)
- ctx.textAlign='center';ctx.globalAlpha=ease((k-.35)*3)
- ctx.fillStyle='#fff';ctx.font=`italic 900 ${34*u}px Arial`;ctx.fillText('MAKE YOUR ENGINE SING',cx,cy+112*u)
- const url='799motorsport.com/rev-tunes';ctx.font=`900 ${30*u}px Arial`;const uw=ctx.measureText(url).width+44*u
- ctx.fillStyle='#20C933';ctx.fillRect(cx-uw/2,cy+140*u,uw,54*u);ctx.fillStyle='#050505';ctx.fillText(url,cx,cy+168*u)
- ctx.fillStyle='rgba(255,255,255,.75)';ctx.font=`800 ${17*u}px Arial`;ctx.fillText('@scirocco.799  ·  2027 HILL CLIMB SEASON',cx,cy+222*u)
+ const cx=W/2,cy=H/2-50*u
+ ctx.globalAlpha=ease((k-.2)*3);ctx.textBaseline='middle';ctx.font=`900 ${80*u}px Arial`;const w1=ctx.measureText('799 ').width,w2=ctx.measureText('MOTORSPORT').width,x0=cx-(w1+w2)/2
+ ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('799',x0,cy);ctx.fillStyle='#20C933';ctx.fillText('MOTORSPORT',x0+w1,cy)
+ ctx.globalAlpha=ease((k-.35)*3);ctx.textAlign='center'
+ const url='799motorsport.com/rev-tunes';ctx.font=`900 ${32*u}px Arial`;const uw=ctx.measureText(url).width+48*u
+ ctx.fillStyle='#20C933';ctx.fillRect(cx-uw/2,cy+62*u,uw,60*u);ctx.fillStyle='#050505';ctx.fillText(url,cx,cy+92*u)
  ctx.restore()
 }
 async function play(record){
