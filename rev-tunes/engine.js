@@ -11,7 +11,7 @@
   // Songs: [semitones above C4 (null = rest), beats]. All public domain.
   // Each melody was checked against two written copies (ABC transcriptions on
   // GitHub, see claude/rev-tunes.md) and trimmed to about 8-12 seconds.
-  // cat: christmas | famous | memes | classics | party
+  // cat: christmas | memes | classics | party
   const at = (list, k) => list.map(([n, b]) => [n, b * k]);
   const SONGS = [
     // ---- Christmas
@@ -46,31 +46,31 @@
     { id: 'auld', cat: 'christmas', name: 'Auld Lang Syne', bpm: 92, notes: [
       [0,.5], [5,.75],[5,.25],[5,.5],[9,.5], [7,.75],[5,.25],[7,.5],[9,.5], [5,.75],[5,.25],[9,.5],[12,.5], [14,1.5],[14,.5],
       [12,.75],[9,.25],[9,.5],[5,.5], [7,.75],[5,.25],[7,.5],[9,.5], [5,.75],[2,.25],[2,.5],[0,.5], [5,2]] },
-    // ---- Famous
-    { id: 'entertainer', cat: 'famous', name: 'The Entertainer', bpm: 160, notes: [
+    // ---- Memes (famous tunes first)
+    { id: 'entertainer', cat: 'memes', name: 'The Entertainer', bpm: 160, notes: [
       [2,.5],[3,.5], [4,.5],[12,1],[4,.5],[12,1],[4,.5],[12,3], [12,.5],[14,.5],[15,.5],
       [16,.5],[12,.5],[14,.5],[16,1],[11,.5],[14,1], [12,3],[12,.5],[14,.5],
       [16,.5],[12,.5],[14,.5],[16,1],[12,.5],[14,.5],[12,.5], [16,.5],[12,.5],[14,.5],[16,1],[12,.5],[14,.5],[12,.5],
       [16,.5],[12,.5],[14,.5],[16,1],[11,.5],[14,1], [12,3]] },
-    { id: 'stripes', cat: 'famous', name: 'Stars and Stripes Forever', bpm: 210, notes: [
+    { id: 'stripes', cat: 'memes', name: 'Stars and Stripes Forever', bpm: 210, notes: [
       [9,2], [9,2],[7,1],[6,1], [6,2],[5,1],[6,1], [6,5],[null,1],[5,1],[6,1],
       [6,2],[5,1],[6,1], [9,2],[6,1],[9,1], [7,4], [4,2],[4,3]] },
-    { id: 'space', cat: 'famous', name: '2001: A Space Odyssey (Zarathustra)', bpm: 180, notes: [
+    { id: 'space', cat: 'memes', name: '2001: A Space Odyssey (Zarathustra)', bpm: 180, notes: [
       [0,3],[7,3],[12,5],[16,.5],[15,5], [0,3],[7,3],[12,5],[15,.5],[16,5]] },
-    { id: 'sole', cat: 'famous', name: 'O Sole Mio', bpm: 140, notes: [
+    { id: 'sole', cat: 'memes', name: 'O Sole Mio', bpm: 140, notes: [
       [7,1], [8,2],[8,2], [null,.5],[5,1],[12,1.5],[8,.5], [7,2],[7,2], [null,.5],[4,1],[2,1],[0,1],
       [7,4], [null,.5],[4,1],[2,1.5],[-1,.5], [0,4]] },
-    { id: 'hava', cat: 'famous', name: 'Hava Nagila', bpm: 180, notes: (() => {
+    { id: 'hava', cat: 'memes', name: 'Hava Nagila', bpm: 180, notes: (() => {
       const a = [[4,1],[4,1.5],[8,.5],[5,.5],[4,.5], [8,1],[8,1.5],[11,.5],[9,.5],[8,.5], [9,1],[9,1.5],[12,.5],[11,.5],[9,.5]];
       return [...a, [8,1],[5,.25],[4,.25],[5,.5],[8,2], ...a, [8,1],[5,.25],[4,.25],[5,.5],[4,2]];
     })() },
     // Kalinka speeds up each time round, like the real thing.
-    { id: 'kalinka', cat: 'famous', name: 'Kalinka', bpm: 150, notes: (() => {
+    { id: 'kalinka', cat: 'memes', name: 'Kalinka', bpm: 150, notes: (() => {
       const run = [[11,1], [9,1],[6,.5],[7,.5], [9,1],[6,.5],[7,.5], [9,1],[7,.5],[6,.5], [4,1],[11,.5],[11,.5],
         [9,.75],[7,.25],[6,.5],[7,.5], [9,1],[6,.5],[7,.5], [9,1],[7,.5],[6,.5], [4,1]];
       return [...at(run, 1), ...at(run, .62), [4,1.5]];
     })() },
-    { id: 'shave', cat: 'famous', name: 'Shave and a Haircut', bpm: 130, notes: [
+    { id: 'shave', cat: 'memes', name: 'Shave and a Haircut', bpm: 130, notes: [
       [0,1],[7,.5],[7,.5],[9,1],[7,1],[null,1],[11,1],[12,2]] },
     // ---- Memes
     { id: 'tetris', cat: 'memes', name: 'Korobeiniki (Tetris theme)', bpm: 160, notes: [
@@ -152,7 +152,7 @@
       [0,1],[4,1],[5,1], [7,4], [null,1],[0,1],[4,1],[5,1], [7,4],
       [null,2],[4,1],[5,1], [7,2],[4,2], [0,2],[2,2], [0,4]] }
   ];
-  const CATS = [['christmas', 'Holiday'], ['famous', 'Famous'], ['memes', 'Memes'], ['classics', 'Classics'], ['party', 'Party']];
+  const CATS = [['christmas', 'Holiday'], ['memes', 'Memes'], ['classics', 'Classics'], ['party', 'Party']];
 
   const cents = (a, b) => 1200 * Math.log2(a / b);
   const noteName = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
