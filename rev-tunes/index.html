@@ -37,9 +37,9 @@ main{max-width:1180px;margin:auto;padding:44px 26px 80px}.eyebrow{font-size:12px
 <!-- /Site icons and link previews -->
 </head><body><nav class="site-nav"><div class="header-inner"><a class="brand" href="../index.html">799 <strong>MOTORSPORT</strong></a><div class="links"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div><details class="mobile-nav"><summary><span>Menu</span><svg viewBox="0 0 18 18" aria-hidden="true"><path class="menu-lines" d="M2 4h14M2 9h14M2 14h14"/><path class="menu-close" d="m3 3 12 12M15 3 3 15"/></svg></summary><div class="mobile-nav-panel"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div></details></div></nav><main><div class="eyebrow">799 Motorsport / Driver tools</div><h1>Rev <span class="green">Tunes.</span></h1><p class="lead">Upload an in-car video from your last track day. Rev Tunes listens to your engine, finds the moments where it already hits each note, and turns your laps into a song you can share.</p>
 <section class="tool" aria-label="Rev Tunes video maker"><div><div class="screen"><canvas id="screen" width="1280" height="720" aria-label="Video preview" hidden></canvas></div><div id="bar"><div id="fill"></div></div><p id="status" role="status">Start with a clip that has clean engine sound: no music or talking.</p><p id="found"></p></div>
-<div class="panel"><div class="step">01 / Your track video</div><label class="drop"><input type="file" id="file" accept="video/*"><strong>Choose a video</strong>6 to 60 seconds, up to 150 MB. In-car footage with the engine pulling through the gears works best.</label>
+<div class="panel"><div class="step">01 / Your track video</div><label class="drop"><input type="file" id="file" accept="video/*"><strong>Choose a video</strong>6 seconds to 3 minutes, straight from your phone or camera. In-car footage with the engine pulling through the gears works best.</label>
 <div class="step">02 / Pick a song</div><div id="songs"></div>
-<div class="step">03 / Make it</div><button class="btn" id="make" disabled>Make my video</button><button class="btn ghost" id="preview" disabled>Play preview</button><a class="btn" id="save" hidden>Save video</a><button class="btn ghost" id="share" hidden>Share</button></div></section>
+<div class="step">03 / Make it</div><button class="btn" id="make">Make my video</button><button class="btn ghost" id="preview" disabled>Play preview</button><a class="btn" id="save" hidden>Save video</a><button class="btn ghost" id="share" hidden>Share</button></div></section>
 <section class="how"><h2>How it works</h2><div><b>01 / LISTEN</b><p>Rev Tunes tracks your engine's pitch through the whole clip and finds every stretch where it holds a steady note.</p></div><div><b>02 / MATCH</b><p>It picks the key that suits your engine, then chooses the moment in your lap that's already closest to each note in the song.</p></div><div><b>03 / PLAY</b><p>Each note is tuned the last little bit and played over the footage from that moment, so you see the car when you hear it.</p></div></section>
 <p class="tips">Everything happens in your browser. Your footage is never uploaded. Longer pulls through more of the rev range give more notes to work with, so a full lap beats a short burst. Keep the page open and visible while your video records. Post it and tag <a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer">@scirocco.799</a>, we'd love to hear your car.</p></main>
 <video id="video" muted playsinline preload="auto" hidden></video>
@@ -49,41 +49,74 @@ main{max-width:1180px;margin:auto;padding:44px 26px 80px}.eyebrow{font-size:12px
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>$('status').textContent=s,fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
 const END=2.6
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
-R.SONGS.forEach(s=>{const b=document.createElement('button');b.className='song';b.type='button';b.dataset.id=s.id;b.disabled=true;b.setAttribute('aria-pressed','false');b.innerHTML='<b></b><span></span>';b.firstChild.textContent=s.name;b.onclick=()=>pick(s.id);$('songs').append(b)})
-function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync()}
-function sync(){make.disabled=busy||!plans[choice];preview.disabled=busy||!job||job.id!==choice;file.disabled=busy;document.querySelectorAll('.song').forEach(b=>b.disabled=busy||!plans[b.dataset.id])}
+R.SONGS.forEach(s=>{const b=document.createElement('button');b.className='song';b.type='button';b.dataset.id=s.id;b.setAttribute('aria-pressed','false');b.innerHTML='<b></b><span></span>';b.firstChild.textContent=s.name;b.onclick=()=>pick(s.id);$('songs').append(b)})
+let needListen=false;setTimeout(()=>sync())
+function pick(id){choice=id;document.querySelectorAll('.song').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));clearOutput();sync();if(!an&&!busy)say('Good pick. Now choose your track video in step 01.')}
+function sync(){make.disabled=busy;make.textContent=needListen?'Listen to my engine':'Make my video';preview.disabled=busy||!job||job.id!==choice;file.disabled=busy;document.querySelectorAll('.song').forEach(b=>b.disabled=busy)}
 function clearOutput(){save.hidden=share.hidden=true;if(url)URL.revokeObjectURL(url);url=blob=null}
-function wait(ev){return new Promise((ok,no)=>{const end=()=>{clearTimeout(t);video.removeEventListener(ev,yes);video.removeEventListener('error',bad)},yes=()=>{end();ok()},bad=()=>{end();no(Error('This video could not be read. Try an MP4 (H.264).'))},t=setTimeout(bad,15000);video.addEventListener(ev,yes);video.addEventListener('error',bad)})}
+// iPhones only start sound after a tap, so wake the audio on the first touch.
+function unlock(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}}
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}))
+function wait(ev){return new Promise((ok,no)=>{const end=()=>{clearTimeout(t);video.removeEventListener(ev,yes);video.removeEventListener('error',bad)},yes=()=>{end();ok()},bad=()=>{end();no(Error('This video could not be opened on this device. Try exporting it as an MP4.'))},t=setTimeout(bad,20000);video.addEventListener(ev,yes);video.addEventListener('error',bad)})}
 async function seek(t){const r=wait('seeked');video.currentTime=Math.max(0,Math.min(video.duration-.05,t));await r}
 function sizeCanvas(){const w=video.videoWidth||1280,h=video.videoHeight||720,k=1280/Math.max(w,h);canvas.width=Math.round(w*k/2)*2;canvas.height=Math.round(h*k/2)*2;canvas.parentNode.style.aspectRatio=w>=h?'16/9':'9/16';canvas.hidden=false}
 function cover(img){ctx.drawImage(img,0,0,canvas.width,canvas.height)}
-const pause=()=>new Promise(r=>setTimeout(r,0))
+const pause=()=>new Promise(r=>setTimeout(r,30))
+function decode(buf){return new Promise((ok,no)=>{try{const p=ac.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}})}
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return
- clearOutput();an=null;plans={};job?.bitmaps.flat().forEach(b=>b.close());job=null;$('found').className='';fill(0)
+ clearOutput();an=null;mono=null;plans={};needListen=false;job?.bitmaps.flat().forEach(b=>b.close());job=null;$('found').className='';fill(0)
  document.querySelectorAll('.song span').forEach(s=>s.textContent='')
  document.querySelector('.drop strong').textContent=f.name
- if(f.size>150e6){sync();return say('That file is over 150 MB. Trim it to a shorter clip first.')}
- busy=true;sync()
+ busy=true;sync();say('Opening your video…')
  try{
   if(video.src)URL.revokeObjectURL(video.src)
-  const meta=wait('loadedmetadata');video.src=URL.createObjectURL(f);await meta
-  if(!(video.duration>=5.9&&video.duration<=60.5))throw Error('Choose a clip between 6 and 60 seconds long.')
+  video.muted=true
+  const meta=wait('loadedmetadata');video.src=URL.createObjectURL(f);video.load();await meta
+  if(!(video.duration>=5.9))throw Error('This clip is too short. Choose one at least 6 seconds long.')
+  if(video.duration>180.5)throw Error('This clip is over 3 minutes. Trim it in your Photos app first, then choose it again.')
+  try{await video.play();video.pause()}catch{}
   sizeCanvas();await seek(Math.min(1,video.duration/2));cover(video)
-  say('Listening to your engine…');fill(15);await pause()
-  ac??=new AudioContext()
-  let audio;try{audio=await ac.decodeAudioData(await f.arrayBuffer())}catch{throw Error('Could not read the sound in this video. Try an MP4 with AAC audio.')}
+  say('Reading your engine sound…');fill(15);await pause()
+  unlock()
+  let audio=null
+  if(f.size<=300e6)try{audio=await decode(await f.arrayBuffer())}catch{}
+  if(!audio){needListen=true;say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
   sr=audio.sampleRate;mono=new Float32Array(audio.length)
   for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}
-  fill(45);await pause()
-  an=R.analyze(mono,sr)
-  if(an.cands.length<3)throw Error('Not enough steady engine sound in this clip. Try one with longer pulls and less wind or talking.')
-  let best=null
-  for(const s of R.SONGS){try{plans[s.id]=R.plan(s,an)}catch{continue}const p=plans[s.id];document.querySelector(`.song[data-id="${s.id}"] span`).textContent=p.match+'% match';if(!best||p.match>plans[best].match)best=s.id}
-  fill(100)
-  $('found').textContent=`Found ${an.sections} steady engine section${an.sections===1?'':'s'}, from ${R.noteName(an.low)} up to ${R.noteName(an.high)}. Match shows how little tuning each song needs.`;$('found').className='on'
-  busy=false;pick(best);say('Your engine is ready. Pick a song, then make your video.')
+  await finish()
  }catch(e){say(e.message);fill(0)}finally{busy=false;sync()}
+}
+// Fallback for videos too big to decode at once: play it through and record the sound.
+function listen(){
+ unlock()
+ video._node??=ac.createMediaElementSource(video)
+ const proc=ac.createScriptProcessor(4096,1,1),mute=ac.createGain(),chunks=[];mute.gain.value=0
+ proc.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))
+ video._node.connect(proc);proc.connect(mute);mute.connect(ac.destination)
+ video.muted=false;video.currentTime=0
+ const started=video.play()
+ return(async()=>{
+  try{
+   await started;say('Listening to your engine. Keep this page open.')
+   let raf;const draw=()=>{cover(video);fill(video.currentTime/video.duration*100);raf=requestAnimationFrame(draw)};draw()
+   await new Promise(r=>{video.onended=r});cancelAnimationFrame(raf)
+  }catch{throw Error('The video would not play. Tap “Listen to my engine” again.')}
+  finally{video._node.disconnect();proc.disconnect();mute.disconnect();video.muted=true;video.onended=null}
+  const n=chunks.reduce((a,c)=>a+c.length,0);mono=new Float32Array(n);sr=ac.sampleRate;let o=0;for(const c of chunks){mono.set(c,o);o+=c.length}
+  if(n<sr*3)throw Error('Could not hear the engine in this video. Check the clip has sound.')
+  needListen=false;await finish()
+ })()
+}
+async function finish(){
+ fill(45);say('Finding the notes in your engine…');await pause()
+ an=R.analyze(mono,sr)
+ if(an.cands.length<3){an=null;throw Error('Not enough steady engine sound in this clip. Try one with longer pulls and no music, wind or talking.')}
+ let best=null
+ for(const s of R.SONGS){try{plans[s.id]=R.plan(s,an)}catch{continue}const p=plans[s.id];document.querySelector(`.song[data-id="${s.id}"] span`).textContent=p.match+'% match';if(!best||p.match>plans[best].match)best=s.id}
+ fill(100)
+ $('found').textContent=`Found ${an.sections} steady engine section${an.sections===1?'':'s'}, from ${R.noteName(an.low)} up to ${R.noteName(an.high)}. Match shows how little tuning each song needs.`;$('found').className='on'
+ const keep=choice&&plans[choice];busy=false;pick(keep?choice:best);say(keep?'Your engine is ready. Tap “Make my video”.':'Your engine is ready. Pick a song, then make your video.')
 }
 async function build(){
  const p=plans[choice],out=R.render(p,mono,sr),times=R.frameTimes(p,72)
@@ -150,7 +183,15 @@ async function play(record){
   else say('Preview finished.')
  }finally{busy=false;sync()}
 }
-make.onclick=async()=>{clearOutput();busy=true;sync();try{ac??=new AudioContext();await ac.resume();if(!job||job.id!==choice){job?.bitmaps.flat().forEach(b=>b.close());job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}}
+make.onclick=async()=>{
+ if(busy)return
+ unlock()
+ if(needListen){busy=true;sync();try{await listen()}catch(e){say(e.message);fill(0)}finally{busy=false;sync()}return}
+ if(!an)return say('Choose your track video first, in step 01.')
+ if(!plans[choice])return say('Pick a song first, in step 02.')
+ clearOutput();busy=true;sync()
+ try{await ac.resume();if(!job||job.id!==choice){job?.bitmaps.flat().forEach(b=>b.close());job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}
+}
 preview.onclick=()=>play(false).catch(e=>say(e.message))
 </script>
 <footer class="site-footer"><div class="site-footer-inner"><div>© <span class="site-footer-year">2026</span> 799 Motorsport LLC</div><div>Hill Climb Racing</div><div class="site-footer-links"><a href="/mountain-run/">Play Mountain Run</a><a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg>@scirocco.799</a></div></div><script>document.querySelectorAll('.site-footer-year').forEach(function(e){e.textContent=new Date().getFullYear()})</script></footer></body></html>
