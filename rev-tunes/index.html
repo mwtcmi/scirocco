@@ -209,7 +209,7 @@ function grabPlaying(t0,dur,fw,fh){
   const finish=()=>{if(done)return;done=true;try{video.pause()}catch{}res(frames)}
   try{await seek(t0)}catch{return finish()}
   const step=(now,meta)=>{if(done)return;const mt=meta&&meta.mediaTime!=null?meta.mediaTime:video.currentTime
-   if(mt>=t0-.03){const c=document.createElement('canvas');c.width=fw;c.height=fh;c.getContext('2d').drawImage(video,0,0,fw,fh);frames.push({t:mt,b:new Promise(r=>c.toBlob(r,'image/jpeg',.82))})}
+   if(mt>=t0-.03&&(!frames.length||mt-frames[frames.length-1].t>=1/35)){const c=document.createElement('canvas');c.width=fw;c.height=fh;c.getContext('2d').drawImage(video,0,0,fw,fh);frames.push({t:mt,b:createImageBitmap(c)})}
    if(mt>=t0+dur||video.ended||cancel)finish();else video.requestVideoFrameCallback(step)}
   video.requestVideoFrameCallback(step)
   video.play().catch(finish)
@@ -218,13 +218,13 @@ function grabPlaying(t0,dur,fw,fh){
 }
 async function grabSeeking(t0,dur,fw,fh,octx,off){
  const out=[],n=Math.max(1,Math.ceil(dur*FPS))
- for(let k=0;k<n;k++){if(cancel)break;const t=Math.min(video.duration-.05,t0+k/FPS);await seek(t);octx.drawImage(video,0,0,fw,fh);const b=await new Promise(r=>off.toBlob(r,'image/jpeg',.82));out.push({t,b})}
+ for(let k=0;k<n;k++){if(cancel)break;const t=Math.min(video.duration-.05,t0+k/FPS);await seek(t);octx.drawImage(video,0,0,fw,fh);const b=await createImageBitmap(off);out.push({t,b})}
  return out
 }
 async function build(){
  const p=plans[choice],out=R.render(p,mono,sr)
  const spans=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);return Math.min(3,d+.1)})
- const fw=Math.round(canvas.width*2/3),fh=Math.round(canvas.height*2/3),off=document.createElement('canvas');off.width=fw;off.height=fh
+ const fw=Math.round(canvas.width/2),fh=Math.round(canvas.height/2),off=document.createElement('canvas');off.width=fw;off.height=fh
  const octx=off.getContext('2d'),canPlay='requestVideoFrameCallback' in HTMLVideoElement.prototype,blobs=[],times=[]
  log('collect footage by '+(canPlay?'playing':'seeking')+', sections '+p.segments.length)
  for(let i=0;i<p.segments.length;i++){
@@ -235,10 +235,10 @@ async function build(){
   fill((i+1)/p.segments.length*100);say(`Collecting footage · ${Math.round((i+1)/p.segments.length*100)}%`)
  }
  log('frames: '+blobs.map(r=>r.length).join(','))
- const buf=ac.createBuffer(1,out.length,sr);buf.copyToChannel(out,0)
+ const buf=ac.createBuffer(1,out.length+Math.ceil((END+1)*sr),sr);buf.copyToChannel(out,0)
  return{id:choice,plan:p,buf,blobs,times,cache:new Map()}
 }
-function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b)},()=>{})
+function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])return;if(typeof ImageBitmap!=='undefined'&&j.blobs[s][k] instanceof ImageBitmap){j.cache.set(key,j.blobs[s][k]);return}j.cache.set(key,null);createImageBitmap(j.blobs[s][k]).then(b=>{if(j.cache.has(key))j.cache.set(key,b)},()=>{})
  if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b)j.cache.delete(k2)}}}
 function prefetch(j,i,k){const ev=j.plan.events,e=ev[i];if(e&&e.seg){const s=j.plan.segments.indexOf(e.seg);for(let m=k;m<k+8;m++)want(j,s,m)}for(let x=i+1;x<Math.min(ev.length,i+3);x++){const f=ev[x];if(f.seg){const s=j.plan.segments.indexOf(f.seg);for(let m=0;m<6;m++)want(j,s,m);break}}}
 async function preroll(j){prefetch(j,0,0);const ev=j.plan.events;for(let i=0;i<ev.length&&i<4;i++)if(ev[i].seg){const s=j.plan.segments.indexOf(ev[i].seg);for(let m=0;m<6;m++)want(j,s,m)}const t=Date.now();while([...j.cache.values()].some(v=>v===null)&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,20))}
@@ -295,6 +295,8 @@ async function play(record){
    log('recorder type: '+mimeType+' captureStream='+!!canvas.captureStream)
    if(!mimeType)throw Error('This browser cannot record video. Try a recent Chrome or Safari.')
    const dest=ac.createMediaStreamDestination();src.connect(dest)
+   // Safari stops recording when the sound stops, so keep an inaudible tone going under the end card.
+   const hum=ac.createOscillator(),hg=ac.createGain();hum.frequency.value=40;hg.gain.value=.0003;hum.connect(hg);hg.connect(dest);hum.start();setTimeout(()=>{try{hum.stop()}catch{}},(j.plan.duration+END+2)*1000)
    const stream=canvas.captureStream(30);stream.addTrack(dest.stream.getAudioTracks()[0])
    rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:6e6});const parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data)
    done=new Promise(r=>rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());r(new Blob(parts,{type:mimeType.split(';')[0]}))})
