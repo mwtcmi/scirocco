@@ -102,7 +102,7 @@ const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$(
 const END=3.2
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
 // One A-Z song list, each with its own emoji in a left column.
-const EMOJI={fifth:'🎼',cancan:'💃',carol:'🔔',bogey:'🎖️',deck:'🎄',entertainer:'🍦',gladiators:'🎪',birthday:'🎂',hava:'🎉',mountain:'🏔️',jingle:'🛷',joy:'🌍',kalinka:'🪆',cucaracha:'📯',ode:'🎶',valkyries:'🚁',shave:'💈',stripes:'🎆',ballgame:'⚾',tetris:'🧱',toreador:'🐂',twinkle:'⭐',housetop:'🎅',merry:'🎁',saints:'🎺',tell:'🏇'}
+const EMOJI={fifth:'🎼',cancan:'💃',carol:'🔔',bogey:'🎖️',deck:'🎄',entertainer:'🍦',gladiators:'🎪',birthday:'🎂',hava:'🎉',mountain:'🏔️',jingle:'🛷',joy:'🌍',kalinka:'🪆',cucaracha:'🚗',ode:'🎶',valkyries:'🚁',shave:'💈',stripes:'🎆',ballgame:'⚾',tetris:'🧱',toreador:'🐂',twinkle:'⭐',housetop:'🎅',merry:'🎁',saints:'🎺',tell:'🏇'}
 const today=new Date(),XMAS=today.getMonth()===11||(today.getMonth()===0&&today.getDate()===1)
 const sortName=n=>n.replace(/^(the|a|an)\s+/i,'')
 R.SONGS.slice().sort((x,y)=>sortName(x.name).localeCompare(sortName(y.name))).forEach(s=>{const b=document.createElement('button');b.className='song';b.type='button';b.dataset.id=s.id;b.dataset.cat=s.cat;b.setAttribute('aria-pressed','false');b.innerHTML='<i aria-hidden="true"></i><b></b><span></span>';b.firstChild.textContent=EMOJI[s.id]||'🎵';b.querySelector('b').textContent=s.name;b.onclick=()=>pick(s.id);$('songs').append(b)})
