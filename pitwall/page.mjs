@@ -43,6 +43,7 @@ td input.num{width:110px}
 .flag.out{border:1px solid var(--red);color:var(--red)}.flag.low{border:1px solid #f2d600;color:#f2d600}.flag.ok{border:1px solid #444;color:#777}.wait{color:var(--green);font-weight:700}
 .stock table{table-layout:fixed;min-width:640px}.stock col.c1{width:26%}.stock col.c2{width:20%}.stock col.c3{width:16%}.stock col.c4{width:10%}.stock col.c5{width:10%}.stock col.c6{width:18%}.stock th.n,.stock td.n{padding-right:24px}
 .stock h3{margin:0 0 10px;font-size:16px;text-transform:uppercase;letter-spacing:.02em}
+.sec{border:1px solid var(--line);background:#0b0b0b;margin-bottom:12px}.sec summary{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;list-style:none;font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.sec summary::-webkit-details-marker{display:none}.sec summary b{margin-left:auto;color:var(--green);font-size:12px;letter-spacing:.06em}.sec summary:after{content:'+';color:#888;font-size:20px;line-height:1;width:14px;text-align:center}.sec[open] summary:after{content:'−'}.sec .two{padding:0 12px 0}.sec .two .card{min-height:0}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}.tile{border:1px solid var(--line);background:var(--panel);padding:18px}
 .tile .big{display:block;margin:8px 0 4px;font-size:34px;font-weight:900;letter-spacing:-.02em}.tile .sub2{color:#999;font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .card{margin:0 0 12px;min-height:170px}
@@ -181,7 +182,7 @@ function show(tab){document.querySelectorAll('nav button').forEach(function(b){b
 api('/me').then(function(me){$('who').textContent=me.email;if(/test/i.test(me.store))$('store').className='badge test'}).catch(function(){});
 
 // Site stats
-var statDays=7;
+var statDays=7,openSecs=['visitors'];try{var _o=localStorage.getItem('pwSecs');if(_o!==null)openSecs=_o.split(',')}catch(e){}
 document.querySelectorAll('[data-days]').forEach(function(b){b.onclick=function(){loadStats(+b.dataset.days)}});
 function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.days===days);b.style.borderColor=+b.dataset.days===days?'var(--green)':''});
  $('stats').innerHTML='<p class="muted">Loading…</p>';
@@ -193,16 +194,15 @@ function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').
   var stats=function(title,pairs){return '<div class="card"><div class="kicker">'+title+'</div>'+pairs.map(function(p){return '<div class="stat"><span>'+p[0]+'</span><b>'+fmt(p[1])+'</b></div>'}).join('')+'</div>'};
   var max=Math.max.apply(null,d.perDay.map(function(r){return r.n}).concat([1]));
   var bars='<div class="card"><div class="kicker">Page views per day</div>'+(d.perDay.length?'<div style="display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:10px">'+d.perDay.map(function(r){return '<div title="'+esc(r.k)+': '+r.n+'" style="flex:1;background:var(--green);min-height:2px;height:'+Math.round(r.n/max*100)+'%"></div>'}).join('')+'</div><div class="row muted" style="font-size:12px;margin-top:6px"><span>'+esc(d.perDay[0].k)+'</span><span class="right">'+esc(d.perDay[d.perDay.length-1].k)+'</span></div>':'<p class="muted">No visits counted yet.</p>')+'</div>';
+  var sec=function(id,title,head,body){return '<details class="sec" data-sec="'+id+'"'+(openSecs.indexOf(id)>-1?' open':'')+'><summary><span>'+title+'</span><b>'+head+'</b></summary><div class="two">'+body+'</div></details>'};
   $('stats').innerHTML='<div class="tiles">'+tile('Page views',fmt(n('view')),'since '+d.since)+tile('Rev Tunes videos',fmt(n('rt_made')),fmt(n('rt_share'))+' shared · '+fmt(n('rt_save'))+' saved')+
    tile('Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),fmt(n('add_to_cart'))+' add to cart · '+fmt(n('begin_checkout'))+' checkouts')+tile('Mountain Run',fmt(n('mr_start'))+(n('mr_start')===1?' race':' races'),fmt(n('mr_finish'))+' finished')+'</div>'+bars+
-   '<div class="two">'+list('Top pages',d.pages)+list('Where visitors came from',d.sources)+'</div>'+
-   '<div class="two">'+list('Links to other sites',d.out)+list('Clicks inside the site (page → where)',d.clicks)+'</div>'+
-   '<div class="two">'+stats('Rev Tunes steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Rev Tunes songs made',d.songs)+'</div>'+
-   '<div class="two">'+list('Rev Tunes errors',d.errors,'No errors.')+list('Rev Tunes videos picked (type, size)',d.files)+'</div>'+
-   '<div class="two">'+stats('Store steps',[['Added to cart',n('add_to_cart')],['Checkouts started',n('begin_checkout')],['Orders',n('purchase')],['Back-in-stock requests',n('notify')]])+list('Products added to cart',d.added)+'</div>'+
-   '<div class="two">'+'<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+
-   list('799 News sign-ups by page',d.signups)+'</div>'+
-   '<div class="two">'+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}}))+'</div>';
+   sec('visitors','Visitors',fmt(n('view'))+' views',list('Top pages',d.pages)+list('Where visitors came from',d.sources)+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}})))+
+   sec('clicks','Clicks',fmt(n('click')+n('out'))+' taps',list('Links to other sites',d.out)+list('Clicks inside the site (page → where)',d.clicks))+
+   sec('revtunes','Rev Tunes',fmt(n('rt_made'))+' videos',stats('Steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Songs made',d.songs)+list('Errors',d.errors,'No errors.')+list('Videos picked (type, size)',d.files))+
+   sec('store','Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),stats('Steps',[['Added to cart',n('add_to_cart')],['Checkouts started',n('begin_checkout')],['Orders',n('purchase')],['Back-in-stock requests',n('notify')]])+list('Products added to cart',d.added))+
+   sec('game','Mountain Run & sign-ups',fmt(n('mr_start'))+' races · '+fmt(n('signup'))+' sign-ups','<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+list('799 News sign-ups by page',d.signups));
+  document.querySelectorAll('details.sec').forEach(function(x){x.ontoggle=function(){openSecs=[].map.call(document.querySelectorAll('details.sec[open]'),function(y){return y.dataset.sec});try{localStorage.setItem('pwSecs',openSecs.join(','))}catch(e){}}});
  }).catch(fail)}
 
 // Orders
