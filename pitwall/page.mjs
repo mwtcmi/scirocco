@@ -44,6 +44,7 @@ td input.num{width:110px}
 .stock table{table-layout:fixed;min-width:640px}.stock col.c1{width:26%}.stock col.c2{width:20%}.stock col.c3{width:16%}.stock col.c4{width:10%}.stock col.c5{width:10%}.stock col.c6{width:18%}.stock th.n,.stock td.n{padding-right:24px}
 .stock h3{margin:0 0 10px;font-size:16px;text-transform:uppercase;letter-spacing:.02em}
 .sec{border:1px solid var(--line);background:#0b0b0b;margin-bottom:12px}.sec summary{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;list-style:none;font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.sec summary::-webkit-details-marker{display:none}.sec summary b{margin-left:auto;color:var(--green);font-size:12px;letter-spacing:.06em}.sec summary:after{content:'+';color:#888;font-size:20px;line-height:1;width:14px;text-align:center}.sec[open] summary:after{content:'−'}.sec .two{padding:0 12px 0}.sec .two .card{min-height:0}
+.vpop .maplibregl-popup-content{background:#0b0b0b;color:#ddd;border:1px solid #2b2b2b;border-left:3px solid var(--green);font:13px/1.4 Arial,Helvetica,sans-serif;padding:8px 12px}.vpop .maplibregl-popup-tip{display:none}.vpop b{color:#fff}#vmap .maplibregl-ctrl-attrib{font-size:10px}#vmap .maplibregl-ctrl-group{background:#111;border:1px solid #333}#vmap .maplibregl-ctrl-group button+button{border-top:1px solid #333}#vmap .maplibregl-ctrl-icon{filter:invert(1)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}.tile{border:1px solid var(--line);background:var(--panel);padding:18px}
 .tile .big{display:block;margin:8px 0 4px;font-size:34px;font-weight:900;letter-spacing:-.02em}.tile .sub2{color:#999;font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .card{margin:0 0 12px;min-height:170px}
@@ -186,7 +187,7 @@ var statDays=7,openSecs=['visitors'];try{var _o=localStorage.getItem('pwSecs');i
 document.querySelectorAll('[data-days]').forEach(function(b){b.onclick=function(){loadStats(+b.dataset.days)}});
 function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.days===days);b.style.borderColor=+b.dataset.days===days?'var(--green)':''});
  $('stats').innerHTML='<p class="muted">Loading…</p>';
- Promise.all([api('/stats?days='+days),usMap?Promise.resolve(usMap):api('/usmap').then(function(m){usMap=m;window.US_NAMES=m.names;return m}).catch(function(){return null})]).then(function(a){var d=a[0];
+ Promise.all([api('/stats?days='+days),geo?Promise.resolve(geo):api('/geo').then(function(g){geo=g;return g}).catch(function(){return null})]).then(function(a){var d=a[0];
   if(d.off){$('stats').innerHTML='<p class="muted">Site stats are only on the live Pitwall.</p>';return}
   var T=d.totals,n=function(k){return T[k]||0},fmt=function(v){return Number(v||0).toLocaleString('en-US')};
   var tile=function(k,big,sub){return '<div class="tile"><div class="kicker">'+k+'</div><span class="big">'+big+'</span><span class="sub2">'+sub+'</span></div>'};
@@ -207,25 +208,56 @@ function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').
   $('stats').innerHTML='<div class="tiles">'+tile('Page views',fmt(n('view')),'since '+d.since)+tile('Rev Tunes videos',fmt(n('rt_made')),fmt(n('rt_share'))+' shared · '+fmt(n('rt_save'))+' saved')+
    tile('Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),fmt(n('add_to_cart'))+' add to cart · '+fmt(n('begin_checkout'))+' checkouts')+tile('Mountain Run',fmt(n('mr_start'))+(n('mr_start')===1?' race':' races'),fmt(n('mr_finish'))+' finished')+'</div>'+bars+
    sec('visitors','Visitors',fmt(n('view'))+' views',list('Top pages',d.pages)+list('Where visitors came from',d.sources)+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}}))+list('New vs returning visits',d.visitors.filter(function(r){return r.k!=='unknown'}).map(function(r){return {k:r.k==='new'?'First visit':'Came back',n:r.n}}))+list('Phone or computer system',d.os)+list('Browser',d.browsers))+
-   sec('where','Where visitors are',fmt(d.countries.length)+(d.countries.length===1?' country':' countries')+' · '+fmt(d.states.length)+' states','<div class="card" style="grid-column:1/-1"><div class="kicker">United States · '+fmt(usTotal)+' visits</div><div id="usmap" style="margin-top:10px"><p class="muted">Loading map…</p></div></div>'+list('Top states',d.states.slice(0,12).map(function(r){return {k:(window.US_NAMES&&US_NAMES[r.k])||r.k,n:r.n}}))+list('Countries',d.countries.slice(0,15).map(function(r){return {k:flag(r.k)+' '+cname(r.k),n:r.n}})))+
+   sec('where','Where visitors are',fmt(d.countries.length)+(d.countries.length===1?' country':' countries')+' · '+fmt(d.states.length)+' states','<div class="card" style="grid-column:1/-1"><div class="row"><div class="kicker">Visits by place · '+fmt(world)+'</div><span class="right muted" style="font-size:12px">Pinch or scroll to zoom · tap for counts</span></div><div id="vmap" style="height:420px;margin-top:10px;background:#0a0a0a;border:1px solid #222"></div></div>'+list('Top cities',d.cities.slice(0,12).map(function(c){return {k:c.name+(c.region?', '+c.region:'')+(c.country!=='US'?' '+flag(c.country):''),n:c.n}}))+list('Top states',d.states.slice(0,12).map(function(r){return {k:stateName(r.k),n:r.n}}))+list('Countries',d.countries.slice(0,15).map(function(r){return {k:flag(r.k)+' '+cname(r.k),n:r.n}})))+
    sec('engage','Engagement',d.time.length?fmt(d.time.reduce(function(a,r){return a+r.n},0))+' timed visits':'—',textList('How far people scroll',scrollRows,'Not enough scrolling yet.')+list('Time on page',order(d.time,['under 10s','10-30s','30s-1m','1-3m','3-10m','10m+'])))+
    sec('clicks','Clicks',fmt(n('click')+n('out'))+' taps',list('Links to other sites',d.out)+list('Clicks inside the site (page → where)',d.clicks))+
    sec('revtunes','Rev Tunes',fmt(n('rt_made'))+' videos',stats('Steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Songs made',d.songs)+list('Errors',d.errors,'No errors.')+list('Videos picked (type, size)',d.files)+list('Clip length',order(d.rtClip,['under 30s','30s-1m','1-3m','3-10m','10m+']))+list('Time to make a video',order(d.rtTime,['under 30s','30s-1m','1-2m','2-5m','5m+'])))+
    sec('store','Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),stats('Steps',[['Added to cart',n('add_to_cart')],['Checkouts started',n('begin_checkout')],['Orders',n('purchase')],['Back-in-stock requests',n('notify')]])+list('Products added to cart',d.added))+
    sec('game','Mountain Run & sign-ups',fmt(n('mr_start'))+' races · '+fmt(n('signup'))+' sign-ups','<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+list('799 News sign-ups by page',d.signups))+
    sec('broken','Broken links',fmt(n('notfound'))+(n('notfound')===1?' miss':' misses'),list('Pages not found (where the link was)',d.notfound,'No broken links hit.'));
-  drawMap(d.states);
+  drawMap(d);
   document.querySelectorAll('details.sec').forEach(function(x){x.ontoggle=function(){openSecs=[].map.call(document.querySelectorAll('details.sec[open]'),function(y){return y.dataset.sec});try{localStorage.setItem('pwSecs',openSecs.join(','))}catch(e){}}});
  }).catch(fail)}
 
-var usMap=null;
-function drawMap(states){var el=$('usmap');if(!el)return;
- var go=function(m){var by={},max=1;states.forEach(function(r){by[r.k]=r.n;max=Math.max(max,r.n)});
-  el.innerHTML='<svg viewBox="0 0 975 610" style="width:100%;height:auto;display:block" role="img" aria-label="Visits by state">'+Object.keys(m.states).map(function(k){var v=by[k]||0,a=v?.25+.75*Math.sqrt(v/max):0;
-   return '<path d="'+m.states[k]+'" fill="'+(v?'rgba(32,201,51,'+a.toFixed(2)+')':'#1d1d1d')+'" stroke="#050505" stroke-width="1"><title>'+esc(m.names[k]||k)+': '+v+'</title></path>'}).join('')+'</svg>'+
-   '<div class="row muted" style="font-size:12px;margin-top:6px;gap:8px;align-items:center"><span>Fewer</span><span style="display:inline-block;width:90px;height:8px;background:linear-gradient(90deg,rgba(32,201,51,.25),rgb(32,201,51))"></span><span>More visits</span></div>'};
- if(usMap)return go(usMap);
- api('/usmap').then(function(m){usMap=m;window.US_NAMES=m.names;go(m)}).catch(function(){el.innerHTML='<p class="muted">Map unavailable.</p>'})}
+// Visits map: MapLibre (open source) on OpenFreeMap's dark tiles, with countries and US states shaded by visits
+// and a glowing dot per city. Falls back to a plain dark background if the tiles can't load.
+var geo=null,vmap=null,mlLoading=null;
+function stateName(k){var f=geo&&geo.states.features.filter(function(x){return x.properties.code===k})[0];return f?f.properties.name:k}
+function loadML(){if(window.maplibregl)return Promise.resolve();if(mlLoading)return mlLoading;
+ mlLoading=new Promise(function(ok,no){var c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css';c.integrity='sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK';c.crossOrigin='anonymous';document.head.appendChild(c);
+  var j=document.createElement('script');j.src='https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js';j.integrity='sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF';j.crossOrigin='anonymous';j.onload=ok;j.onerror=no;document.head.appendChild(j)});return mlLoading}
+function drawMap(d){var el=$('vmap');if(!el)return;if(!geo){el.innerHTML='<p class="muted" style="padding:14px">Map unavailable.</p>';return}
+ if(vmap){try{vmap.remove()}catch(e){}vmap=null}
+ var cv={},sv={},cmax=1,smax=1;d.countries.forEach(function(r){cv[r.k]=r.n;if(r.k!=='US')cmax=Math.max(cmax,r.n)});d.states.forEach(function(r){sv[r.k]=r.n;smax=Math.max(smax,r.n)});
+ var withN=function(fc,vals){return {type:'FeatureCollection',features:fc.features.map(function(f){return {type:'Feature',geometry:f.geometry,properties:{code:f.properties.code,name:f.properties.name,n:vals[f.properties.code]||0}}})}};
+ cv.US=0;var countries=withN(geo.countries,cv),states=withN(geo.states,sv),cmaxC=d.cities.reduce(function(a,c){return Math.max(a,c.n)},1);
+ var cities={type:'FeatureCollection',features:d.cities.map(function(c){return {type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{name:c.name+(c.region?', '+c.region:''),n:c.n,r:Math.sqrt(c.n/cmaxC)}}})};
+ var shade=function(max){return ['case',['==',['get','n'],0],'rgba(0,0,0,0)',['interpolate',['linear'],['sqrt',['/',['get','n'],max]],0,'rgba(32,201,51,0.18)',1,'rgba(32,201,51,0.75)']]};
+ var blank={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#0a0a0a'}}]};
+ var addLayers=function(m){
+  m.addSource('vc',{type:'geojson',data:countries});m.addSource('vs',{type:'geojson',data:states});m.addSource('vp',{type:'geojson',data:cities});
+  if(!m.getLayer('bg')){}
+  m.addLayer({id:'c-fill',type:'fill',source:'vc',paint:{'fill-color':shade(Math.max(cmax,smax))}});
+  m.addLayer({id:'c-line',type:'line',source:'vc',paint:{'line-color':'#2a2a2a','line-width':.6}});
+  m.addLayer({id:'s-fill',type:'fill',source:'vs',paint:{'fill-color':shade(smax)}});
+  m.addLayer({id:'s-line',type:'line',source:'vs',paint:{'line-color':'#3a3a3a','line-width':.6}});
+  m.addLayer({id:'p-glow',type:'circle',source:'vp',paint:{'circle-color':'#20C933','circle-opacity':.35,'circle-blur':.9,'circle-radius':['interpolate',['linear'],['zoom'],2,['+',6,['*',18,['get','r']]],8,['+',14,['*',40,['get','r']]]]}});
+  m.addLayer({id:'p-dot',type:'circle',source:'vp',paint:{'circle-color':'#7CFF8A','circle-stroke-color':'#0a0a0a','circle-stroke-width':1,'circle-radius':['interpolate',['linear'],['zoom'],2,['+',2,['*',5,['get','r']]],8,['+',4,['*',10,['get','r']]]]}});
+  var tip=function(e,label){var f=e.features&&e.features[0];if(!f)return;new maplibregl.Popup({closeButton:false,className:'vpop'}).setLngLat(e.lngLat).setHTML('<b>'+esc(f.properties.name)+'</b><br>'+fmtN(f.properties.n)+' visit'+(f.properties.n==1?'':'s')).addTo(m)};
+  m.on('click',function(e){var hit=m.queryRenderedFeatures(e.point,{layers:['p-dot','p-glow']});if(hit.length)return tip({features:hit,lngLat:e.lngLat});
+   hit=m.queryRenderedFeatures(e.point,{layers:['s-fill','c-fill']});if(hit.length)tip({features:hit,lngLat:e.lngLat})});
+ };
+ loadML().then(function(){
+  var started=false,m;
+  var make=function(style){if(m){try{m.remove()}catch(e){}}
+   m=vmap=new maplibregl.Map({container:el,style:style,center:[-95,39],zoom:el.clientWidth<500?1.9:3,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');m.touchZoomRotate.disableRotation();
+   m.on('load',function(){started=true;addLayers(m)});return m};
+  make('https://tiles.openfreemap.org/styles/dark');
+  var fallback=setTimeout(function(){if(!started)make(blank)},6000);
+  m.on('error',function(e){if(!started){clearTimeout(fallback);started=true;make(blank)}});
+ }).catch(function(){el.innerHTML='<p class="muted" style="padding:14px">The map engine couldn’t load. The lists below have the same numbers.</p>'})}
+function fmtN(v){return Number(v||0).toLocaleString('en-US')}
 
 // Orders
 var orders=[];

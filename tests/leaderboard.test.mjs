@@ -269,9 +269,9 @@ test('page views also add country, US state, system/browser group and new vs ret
   const worker = createWorker({ now: () => 1800000000000 });
   const send = (body, cf, ua) => { const r = new Request('https://scores.example/api/t', { method: 'POST', headers: { origin: 'https://799motorsport.com', 'user-agent': ua }, body: JSON.stringify(body) }); Object.defineProperty(r, 'cf', { value: cf }); return worker.fetch(r, { DB: s.db }); };
   const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0';
-  assert.equal((await send({ e: 'view', p: '/', s: 'instagram', d: 'mobile', r: 'new' }, { country: 'US', regionCode: 'MI' }, iphone)).status, 200);
+  assert.equal((await send({ e: 'view', p: '/', s: 'instagram', d: 'mobile', r: 'new' }, { country: 'US', regionCode: 'MI', city: 'Traverse City', latitude: '44.76310', longitude: '-85.62060' }, iphone)).status, 200);
   assert.equal((await send({ e: 'view', p: '/', s: 'google', d: 'desktop', r: 'returning' }, { country: 'CA', regionCode: 'ON' }, 'Mozilla/5.0 (Windows NT 10.0) Chrome/130 Safari/537')).status, 200);
   assert.equal((await send({ e: 'scroll', p: '/', l: '50', s: 'google', d: 'desktop' }, { country: 'US', regionCode: 'OH' }, '')).status, 200);
   const rows = Object.fromEntries(s.sqlite.prepare('SELECT kind, GROUP_CONCAT(value) AS v FROM (SELECT * FROM site_meta ORDER BY value) GROUP BY kind').all().map(r => [r.kind, r.v]));
-  assert.deepEqual(rows, { browser: 'Chrome,Instagram app', country: 'CA,US', os: 'Windows,iPhone', state: 'MI', visitor: 'new,returning' });
+  assert.deepEqual(rows, { browser: 'Chrome,Instagram app', city: 'Traverse City|MI|US|44.8|-85.6', country: 'CA,US', os: 'Windows,iPhone', state: 'MI', visitor: 'new,returning' });
 });

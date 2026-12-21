@@ -201,6 +201,10 @@ export function createWorker({ now = () => Date.now() } = {}) {
             const country = /^[A-Z]{2}$/.test(cf.country || '') ? cf.country : 'XX';
             const meta = [['country', country], ['os', ua.os], ['browser', ua.browser], ['visitor', d.r === 'returning' ? 'returning' : d.r === 'new' ? 'new' : 'unknown']];
             if (country === 'US' && /^[A-Z]{2}$/.test(cf.regionCode || '')) meta.push(['state', cf.regionCode]);
+            // Approximate city with its centre rounded to about 10 km, for the map's dots.
+            const city = String(cf.city || '').replace(/[|\u0000-\u001f]/g, '').trim().slice(0, 60), lat = +cf.latitude, lon = +cf.longitude;
+            if (city && Number.isFinite(lat) && Number.isFinite(lon))
+              meta.push(['city', [city, /^[A-Za-z0-9]{1,3}$/.test(cf.regionCode || '') ? cf.regionCode : '', country, lat.toFixed(1), lon.toFixed(1)].join('|')]);
             await db.batch(meta.map(([kind, value]) => db.prepare(`INSERT INTO site_meta(day, kind, value, n) VALUES (?, ?, ?, 1)
               ON CONFLICT(day, kind, value) DO UPDATE SET n = n + 1`).bind(day, kind, value)));
           }
