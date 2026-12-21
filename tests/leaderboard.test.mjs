@@ -235,3 +235,16 @@ test('V5 scores and identities remain stored while the new courses get separate 
   assert.equal(s.sqlite.prepare("SELECT time_ms FROM event_bests WHERE player_id = ? AND event_id = 'pine-mountain' AND ruleset = '2027-v5'").get(p.playerId).time_ms, 45000);
   assert.equal(s.sqlite.prepare('SELECT COUNT(*) AS n FROM players').get().n, 1);
 });
+
+test('Rev Tunes counter stores only daily totals and rejects bad input or other sites', async t => {
+  const s = service(t);
+  const send = (data, origin) => s.call('/api/rev-tunes', { method: 'POST', data, origin });
+  assert.equal((await send({ event: 'made', song: 'jingle', device: 'mobile' })).status, 200);
+  assert.equal((await send({ event: 'made', song: 'jingle', device: 'mobile' })).status, 200);
+  assert.equal((await send({ event: 'share', song: 'tetris', device: 'desktop' })).status, 200);
+  assert.equal((await send({ event: 'hack', song: 'jingle', device: 'mobile' })).status, 400);
+  assert.equal((await send({ event: 'made', song: 'DROP TABLE', device: 'mobile' })).status, 400);
+  assert.equal((await send({ event: 'made', song: 'jingle', device: 'mobile' }, 'https://other.example')).status, 403);
+  const rows = s.sqlite.prepare('SELECT event, song, device, n FROM rev_tunes_counts ORDER BY event').all().map(r => ({ ...r }));
+  assert.deepEqual(rows, [{ event: 'made', song: 'jingle', device: 'mobile', n: 2 }, { event: 'share', song: 'tetris', device: 'desktop', n: 1 }]);
+});

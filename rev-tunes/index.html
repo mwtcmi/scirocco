@@ -99,6 +99,8 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <script src="engine.js?v=14"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
+// Anonymous usage count: event, song and phone/computer only.
+const count=(event,song)=>{try{fetch('https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/rev-tunes',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({event,song,device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'})}).catch(()=>{})}catch(e){}}
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{if(!/^Collecting footage · \d*[1-9]%/.test(s)||/ (25|50|75)%/.test(s))log('» '+s);sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
 const END=3.2
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
@@ -317,8 +319,8 @@ async function play(record){
   })
   cancelAnimationFrame(raf)
   if(cancel){if(rec)rec.stop();return}
-  log('playback finished');if(rec){rec.stop();blob=await done;log('video bytes: '+blob.size);if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false
-   const shareFile=new File([blob],save.download,{type:blob.type});share.hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));share.onclick=()=>navigator.share({files:[shareFile],title:'Rev Tunes',text:'My engine playing '+j.plan.song.name+' · 799motorsport.com/rev-tunes'}).catch(()=>{})
+  log('playback finished');if(rec){rec.stop();blob=await done;log('video bytes: '+blob.size);if(!blob.size)throw Error('Recording failed. Try Chrome or Safari.');const ext=blob.type.includes('mp4')?'mp4':'webm';url=URL.createObjectURL(blob);save.href=url;save.download=`rev-tunes-${j.plan.song.id}.${ext}`;save.textContent='Save video ('+ext.toUpperCase()+')';save.hidden=false;count('made',j.plan.song.id);save.onclick=()=>count('save',j.plan.song.id)
+   const shareFile=new File([blob],save.download,{type:blob.type});share.hidden=!(navigator.canShare&&navigator.canShare({files:[shareFile]}));share.onclick=()=>{count('share',j.plan.song.id);return navigator.share({files:[shareFile],title:'Rev Tunes',text:'My engine playing '+j.plan.song.name+' · 799motorsport.com/rev-tunes'}).catch(()=>{})}
    say('Done. Save it or share it, then try another song.')}
   else say('Preview finished.')
  }finally{busy=false;sync()}

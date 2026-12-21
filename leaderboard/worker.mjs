@@ -169,6 +169,19 @@ export function createWorker({ now = () => Date.now() } = {}) {
           if (playerId && !UUID.test(playerId)) throw new APIError(400, 'Invalid driver ID.');
           return json(await standings(db, eventId, playerId));
         }
+        // Rev Tunes usage counter: daily totals only (event, song, device). Nothing about the visitor is stored.
+        if (request.method === 'POST' && url.pathname === '/api/rev-tunes') {
+          let data = {};
+          try { data = JSON.parse((await request.text()).slice(0, 500)); } catch { throw new APIError(400, 'Send JSON.'); }
+          const { event, song, device } = data || {};
+          if (!['made', 'save', 'share'].includes(event) || typeof song !== 'string' || !/^[a-z]{2,20}$/.test(song) || !['mobile', 'desktop'].includes(device))
+            throw new APIError(400, 'Invalid count.');
+          const timestamp = now();
+          await limit(db, 'rt:' + await hash(request.headers.get('cf-connecting-ip') || 'unknown'), 120, timestamp);
+          await db.prepare(`INSERT INTO rev_tunes_counts(day, event, song, device, n) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT(day, event, song, device) DO UPDATE SET n = n + 1`).bind(new Date(timestamp).toISOString().slice(0, 10), event, song, device).run();
+          return json({ ok: true });
+        }
         if (request.method !== 'POST') throw new APIError(404, 'Endpoint not found.');
         const data = await body(request), timestamp = now();
         const ipKey = await hash(request.headers.get('cf-connecting-ip') || 'unknown');
