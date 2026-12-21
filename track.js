@@ -4,7 +4,7 @@
 // Pages can send their own events with window.t799('event', 'label').
 // GA4: set GA_ID to the Measurement ID (G-...) to also send page views and the same events to Google Analytics.
 (function () {
-  var API = 'https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/t', GA_ID = '';
+  var API = 'https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/t', GA_ID = 'G-X2Z5JZL866';
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v) } catch (e) { } };
   var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v) } catch (e) { } };
   var q = new URLSearchParams(location.search), me = q.get('me');
