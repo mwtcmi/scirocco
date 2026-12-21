@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS site_counts (day TEXT NOT NULL, path TEXT NOT NULL, event TEXT NOT NULL, label TEXT NOT NULL, source TEXT NOT NULL, device TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path, event, label, source, device));

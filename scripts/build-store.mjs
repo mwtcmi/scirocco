@@ -226,6 +226,7 @@ ${baseStyle}
 <link rel="stylesheet" href="/footer.css?v=2">
 <link rel="stylesheet" href="/paddock-store.css?v=21">
 ${ld.map(ldScript).join('\n')}
+<script src="/track.js?v=1" defer></script>
 </head>
 <body>
 ${menu}`;

@@ -141,27 +141,27 @@ function align(){var parts=['h3','.idline','.desc','.facts'],items=all('.store-g
  var rows={};items.forEach(function(it){var k=Math.round(it.getBoundingClientRect().top+scrollY);(rows[k]=rows[k]||[]).push(it)});
  Object.keys(rows).forEach(function(k){var row=rows[k];if(row.length<2)return;parts.forEach(function(s){var els=row.map(function(it){return it.querySelector(s)}).filter(Boolean),h=Math.max.apply(null,els.map(function(e){return e.getBoundingClientRect().height}));els.forEach(function(e){e.style.minHeight=h+'px'})})})}
 window.addEventListener('resize',align);
-function add(id){if(!PRODUCTS[id])return;(PRODUCTS[id].pick==='many'?gridLines(id):[variant(id).sku]).forEach(function(sku){var l=cart.filter(function(x){return x.sku===sku})[0];if(l)l.qty++;else cart.push({sku:sku,qty:1})});save();draw();open()}
+function add(id){if(!PRODUCTS[id])return;window.t799&&t799('add_to_cart',id);(PRODUCTS[id].pick==='many'?gridLines(id):[variant(id).sku]).forEach(function(sku){var l=cart.filter(function(x){return x.sku===sku})[0];if(l)l.qty++;else cart.push({sku:sku,qty:1})});save();draw();open()}
 function open(){$('cart').hidden=false;$('cart-shade').hidden=false;$('cart-close').focus()}
 function close(){$('cart').hidden=true;$('cart-shade').hidden=true;$('cart-btn').focus()}
 function note(t){var n=$('store-note');if(!n)return;n.textContent=t;n.hidden=!t}
 document.addEventListener('click',function(e){var a=e.target.closest('[data-add]');if(a&&!a.disabled)add(a.getAttribute('data-add'))});
 all('input[name=get]').forEach(function(r){r.onchange=draw});
 $('cart-btn').onclick=open;$('cart-close').onclick=close;$('cart-shade').onclick=close;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('cart').hidden)close()});
-$('checkout').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening secure checkout…';$('cart-error').hidden=true;
+$('checkout').onclick=function(){var b=this;window.t799&&t799('begin_checkout',cart.reduce(function(n,l){return n+l.qty},0)+' items');b.disabled=true;b.textContent='Opening secure checkout…';$('cart-error').hidden=true;
  fetch(API+'/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign(getChoice(),{items:cart.map(function(l){return{sku:l.sku,qty:l.qty}}),returnPath:location.pathname}))})
  .then(function(r){return r.json().then(function(j){return{r:r,j:j}})}).then(function(x){if(x.j.url){location.href=x.j.url;return}if(x.j.stock)data.stock=x.j.stock;throw new Error(x.j.error||'Checkout is unavailable.')})
  .catch(function(e){$('cart-error').textContent=e.message||'Checkout is unavailable. Please try again.';$('cart-error').hidden=false;b.textContent='Checkout';draw()})};
 // "Email me when it's back"
 all('form[data-notify]').forEach(function(f){f.onsubmit=function(e){e.preventDefault();var i=f.querySelector('input[type=email]'),m=f.querySelector('.notify-msg'),b=f.querySelector('button');
  if(!i.value||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(i.value.trim())){m.textContent='Please enter a valid email address.';i.focus();return}
- b.disabled=true;fetch(API+'/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sku:f.dataset.sku,email:i.value.trim(),website:f.querySelector('.hp').value})})
+ b.disabled=true;window.t799&&t799('notify',f.dataset.sku);fetch(API+'/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sku:f.dataset.sku,email:i.value.trim(),website:f.querySelector('.hp').value})})
  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Please try again.')})})
  .then(function(){m.textContent="Got it. We'll email you once when it's back.";i.value=''}).catch(function(err){m.textContent=err.message||'Please try again.'}).then(function(){b.disabled=false})}});
 // Track mode (QR code at the 799 table): offer "take it now" and preselect it, on every store page this visit.
 var track=q.get('at')==='track'||via==='table';try{if(track)sessionStorage.setItem(TRACK,'1');else track=sessionStorage.getItem(TRACK)==='1'}catch(e){}
 if(track){$('get-table').style.display='';document.querySelector('input[name=get][value=table]').checked=true}
-if(q.get('order')==='success'){cart=[];save();var ref=q.get('ref')||'',num=/^cs_[A-Za-z0-9_]{8,}$/.test(ref)?' Order 799-'+ref.slice(-8).toUpperCase()+'.':'';
+if(q.get('order')==='success'){window.t799&&t799('purchase',q.get('via')||'online');cart=[];save();var ref=q.get('ref')||'',num=/^cs_[A-Za-z0-9_]{8,}$/.test(ref)?' Order 799-'+ref.slice(-8).toUpperCase()+'.':'';
  note(via==='table'?'Paid! Show this screen at the 799 table to collect your gear.'+num:via==='event'?"Thanks! Your order is in. Stripe has emailed your receipt. Your gear will be waiting in the 799 paddock at the event, and we'll email you where to find us."+num:(via==='pickup'?"Thanks! Your order is in. Stripe has emailed your receipt, and we'll email you to set a pickup time.":"Thanks! Your order is in. Stripe has emailed your receipt, and we'll email tracking when it ships.")+num);
  setTimeout(function(){var n=$('store-note');if(n)n.scrollIntoView({block:'center'})},50)}
 else if(q.get('order')==='cancelled')note('Checkout was cancelled. Your cart is saved.');

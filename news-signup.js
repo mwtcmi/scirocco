@@ -10,7 +10,7 @@ var OK=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   b.disabled=true;msg.textContent='';
   fetch(API+'/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,firstName:(f.querySelector('input[name=firstName]')||{}).value||'',website:f.querySelector('input[name=website]').value})})
   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Please try again.')})})
-  .then(function(){msg.textContent='Almost done. Check your inbox and tap the confirm button.';f.reset()})
+  .then(function(){window.t799&&t799('signup',location.pathname);msg.textContent='Almost done. Check your inbox and tap the confirm button.';f.reset()})
   .catch(function(err){msg.textContent=err.message||'Please try again.'})
   .then(function(){b.disabled=false})})});
 // Back from the confirmation link (/news?confirmed=1 or 0).

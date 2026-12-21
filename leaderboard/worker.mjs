@@ -17,6 +17,8 @@ const EVENT_COUNT = Object.keys(EVENTS).length;
 const ORIGINS = ['https://799motorsport.com', 'https://www.799motorsport.com', 'https://scirocco799.com', 'https://www.scirocco799.com', 'https://mwtcmi.github.io'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HOUR = 3600000;
+const SITE_EVENTS = new Set(['view', 'click', 'out', 'store_view', 'add_to_cart', 'begin_checkout', 'purchase', 'notify',
+  'rt_file', 'rt_ready', 'rt_made', 'rt_save', 'rt_share', 'rt_error', 'mr_start', 'mr_finish', 'signup', 'share_link']);
 // BEGIN SHARED NAME POLICY
 // Shared with the self-contained Worker by leaderboard/sync-name-policy.mjs.
 function createDriverNamePolicy() {
@@ -168,6 +170,22 @@ export function createWorker({ now = () => Date.now() } = {}) {
           if (eventId !== 'season' && !Object.hasOwn(EVENTS, eventId)) throw new APIError(400, 'Choose a valid event.');
           if (playerId && !UUID.test(playerId)) throw new APIError(400, 'Invalid driver ID.');
           return json(await standings(db, eventId, playerId));
+        }
+        // Site-wide counter (track.js): daily totals by page, event, label, traffic source and phone/computer.
+        // No cookies, IDs or addresses are stored.
+        if (request.method === 'POST' && url.pathname === '/api/t') {
+          let d = {};
+          try { d = JSON.parse((await request.text()).slice(0, 1000)); } catch { throw new APIError(400, 'Send JSON.'); }
+          const clean = (v, max) => typeof v === 'string' ? v.replace(/[^\x20-\x7E]/g, '').trim().slice(0, max) : '';
+          const event = clean(d.e, 24), path = clean(d.p, 100), label = clean(d.l, 100), source = clean(d.s, 30);
+          if (!SITE_EVENTS.has(event) || !/^\/[\w\/.~-]*$/.test(path) || !/^[\w .-]*$/.test(source) || !['mobile', 'desktop'].includes(d.d))
+            throw new APIError(400, 'Invalid count.');
+          const timestamp = now();
+          await limit(db, 'st:' + await hash(request.headers.get('cf-connecting-ip') || 'unknown'), 600, timestamp);
+          await db.prepare(`INSERT INTO site_counts(day, path, event, label, source, device, n) VALUES (?, ?, ?, ?, ?, ?, 1)
+            ON CONFLICT(day, path, event, label, source, device) DO UPDATE SET n = n + 1`)
+            .bind(new Date(timestamp).toISOString().slice(0, 10), path, event, label, source || 'direct', d.d).run();
+          return json({ ok: true });
         }
         // Rev Tunes usage counter: daily totals only (event, song, device). Nothing about the visitor is stored.
         if (request.method === 'POST' && url.pathname === '/api/rev-tunes') {

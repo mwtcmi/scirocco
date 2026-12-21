@@ -72,6 +72,7 @@ button.danger{min-height:44px;padding:0 18px;border:1px solid var(--red);backgro
 <button role="tab" data-tab="orders" aria-selected="false">Orders</button>
 <button role="tab" data-tab="products" aria-selected="false">Products</button>
 <button role="tab" data-tab="customers" aria-selected="false">Customers</button>
+<button role="tab" data-tab="stats" aria-selected="false">Site stats</button>
 </nav>
 <p class="msg" id="msg" role="status"></p>
 
@@ -89,6 +90,12 @@ button.danger{min-height:44px;padding:0 18px;border:1px solid var(--red);backgro
 </div>
 </section>
 
+<section data-panel="stats" hidden>
+<div class="kicker">799motorsport.com</div><h1>Site stats</h1>
+<p class="help">Counted on the website with no cookies: visits, clicks, the store, Rev Tunes and Mountain Run. Devices opened once with ?me=1 (like your phone) are left out. Times are by UTC day.</p>
+<div class="row" style="gap:8px;margin-bottom:12px"><button class="alt" type="button" data-days="7">7 days</button><button class="alt" type="button" data-days="30">30 days</button><button class="alt" type="button" data-days="90">90 days</button></div>
+<div id="stats"></div>
+</section>
 <section data-panel="customers" hidden>
 <div id="cust-list">
 <div class="kicker">Paddock Store</div><h1>Customers</h1>
@@ -166,12 +173,37 @@ function api(path,opt){opt=opt||{};return fetch('/api'+path,{method:opt.method||
  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||('Error '+r.status));return j})})}
 function fail(e){msg(e.message||'Something went wrong.',true)}
 // Tabs
-var loaders={dash:loadDash,orders:function(){loadOrders();loadCopies();loadEvents()},products:loadProducts,customers:loadCustomers};
+var loaders={dash:loadDash,orders:function(){loadOrders();loadCopies();loadEvents()},products:loadProducts,customers:loadCustomers,stats:function(){loadStats(statDays)}};
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){show(b.dataset.tab)}});
 document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){show(b.dataset.go);scrollTo(0,0)}});
 function show(tab){document.querySelectorAll('nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.tab===tab)});
  document.querySelectorAll('[data-panel]').forEach(function(p){p.hidden=p.dataset.panel!==tab});msg('');if(tab==='customers')custList();if(tab==='orders')ordList();try{history.replaceState(null,'','#'+tab)}catch(e){}loaders[tab]()}
 api('/me').then(function(me){$('who').textContent=me.email;if(/test/i.test(me.store))$('store').className='badge test'}).catch(function(){});
+
+// Site stats
+var statDays=7;
+document.querySelectorAll('[data-days]').forEach(function(b){b.onclick=function(){loadStats(+b.dataset.days)}});
+function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.days===days);b.style.borderColor=+b.dataset.days===days?'var(--green)':''});
+ $('stats').innerHTML='<p class="muted">Loading…</p>';
+ api('/stats?days='+days).then(function(d){
+  if(d.off){$('stats').innerHTML='<p class="muted">Site stats are only on the live Pitwall.</p>';return}
+  var T=d.totals,n=function(k){return T[k]||0},fmt=function(v){return Number(v||0).toLocaleString('en-US')};
+  var tile=function(k,big,sub){return '<div class="tile"><div class="kicker">'+k+'</div><span class="big">'+big+'</span><span class="sub2">'+sub+'</span></div>'};
+  var list=function(title,rows,empty,valKey){return '<div class="card"><div class="kicker">'+title+'</div>'+(rows&&rows.length?rows.map(function(r){return '<div class="stat"><span>'+esc(r.k||'(none)')+'</span><b>'+fmt(r[valKey||'n'])+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">'+(empty||'Nothing yet.')+'</p>')+'</div>'};
+  var stats=function(title,pairs){return '<div class="card"><div class="kicker">'+title+'</div>'+pairs.map(function(p){return '<div class="stat"><span>'+p[0]+'</span><b>'+fmt(p[1])+'</b></div>'}).join('')+'</div>'};
+  var max=Math.max.apply(null,d.perDay.map(function(r){return r.n}).concat([1]));
+  var bars='<div class="card"><div class="kicker">Page views per day</div>'+(d.perDay.length?'<div style="display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:10px">'+d.perDay.map(function(r){return '<div title="'+esc(r.k)+': '+r.n+'" style="flex:1;background:var(--green);min-height:2px;height:'+Math.round(r.n/max*100)+'%"></div>'}).join('')+'</div><div class="row muted" style="font-size:12px;margin-top:6px"><span>'+esc(d.perDay[0].k)+'</span><span class="right">'+esc(d.perDay[d.perDay.length-1].k)+'</span></div>':'<p class="muted">No visits counted yet.</p>')+'</div>';
+  $('stats').innerHTML='<div class="tiles">'+tile('Page views',fmt(n('view')),'since '+d.since)+tile('Rev Tunes videos',fmt(n('rt_made')),fmt(n('rt_share'))+' shared · '+fmt(n('rt_save'))+' saved')+
+   tile('Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),fmt(n('add_to_cart'))+' add to cart · '+fmt(n('begin_checkout'))+' checkouts')+tile('Mountain Run',fmt(n('mr_start'))+(n('mr_start')===1?' race':' races'),fmt(n('mr_finish'))+' finished')+'</div>'+bars+
+   '<div class="two">'+list('Top pages',d.pages)+list('Where visitors came from',d.sources)+'</div>'+
+   '<div class="two">'+list('Links to other sites',d.out)+list('Clicks inside the site (page → where)',d.clicks)+'</div>'+
+   '<div class="two">'+stats('Rev Tunes steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Rev Tunes songs made',d.songs)+'</div>'+
+   '<div class="two">'+list('Rev Tunes errors',d.errors,'No errors.')+list('Rev Tunes videos picked (type, size)',d.files)+'</div>'+
+   '<div class="two">'+stats('Store steps',[['Added to cart',n('add_to_cart')],['Checkouts started',n('begin_checkout')],['Orders',n('purchase')],['Back-in-stock requests',n('notify')]])+list('Products added to cart',d.added)+'</div>'+
+   '<div class="two">'+'<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+
+   list('799 News sign-ups by page',d.signups)+'</div>'+
+   '<div class="two">'+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}}))+'</div>';
+ }).catch(fail)}
 
 // Orders
 var orders=[];

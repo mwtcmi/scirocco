@@ -75,7 +75,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 @media(min-width:961px){.how.out{display:none}}@media(max-width:960px){.how.in{display:none}.site-nav .links{display:none}.site-nav .mobile-nav{display:block}.hero-grid,.thanks-grid{grid-template-columns:1fr;gap:40px}.tool{grid-template-columns:1fr}.stage{border-right:0;border-bottom:1px solid #333}.more-grid{grid-template-columns:repeat(2,1fr)}.events{grid-template-columns:repeat(2,1fr)}.demo{transform:none}}
 @media(max-width:600px){.site-nav{padding:20px 0}.site-nav .header-inner{width:calc(100% - 32px)}.site-nav .brand{font-size:16px;white-space:nowrap}.wrap{width:calc(100% - 32px)}.hero{padding:44px 0 60px}.how{grid-template-columns:1fr}.stats b{font-size:26px}.studio,.thanks,.season,.more{padding:64px 0}.stage,.panel{padding:16px}.cta .btn{flex:1}.thanks img{aspect-ratio:4/3}.screen .idle b{font-size:30px}}
 </style>
-</head><body><nav class="site-nav"><div class="header-inner"><a class="brand" href="../index.html">799 <strong>MOTORSPORT</strong></a><div class="links"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div><details class="mobile-nav"><summary><span>Menu</span><svg viewBox="0 0 18 18" aria-hidden="true"><path class="menu-lines" d="M2 4h14M2 9h14M2 14h14"/><path class="menu-close" d="m3 3 12 12M15 3 3 15"/></svg></summary><div class="mobile-nav-panel"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div></details></div></nav>
+<script src="/track.js?v=1" defer></script></head><body><nav class="site-nav"><div class="header-inner"><a class="brand" href="../index.html">799 <strong>MOTORSPORT</strong></a><div class="links"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div><details class="mobile-nav"><summary><span>Menu</span><svg viewBox="0 0 18 18" aria-hidden="true"><path class="menu-lines" d="M2 4h14M2 9h14M2 14h14"/><path class="menu-close" d="m3 3 12 12M15 3 3 15"/></svg></summary><div class="mobile-nav-panel"><a href="../racing.html">Racing</a><a href="../car.html">The Car</a><a href="../paddock.html">Paddock Store</a><a href="../photos/">Photos</a><a href="../partners.html">Work With 799</a></div></details></div></nav>
 <main>
 <header class="hero"><div class="eq" aria-hidden="true"></div><div class="wrap hero-grid"><div class="hero-text"><div class="kicker">799 Motorsport presents</div><h1>Re<span class="v">V<svg class="hat" viewBox="0 0 120 100" aria-hidden="true"><path d="M14 74 C30 34 58 10 92 8 C104 7 112 16 108 30 C100 22 88 22 80 32 C70 44 66 60 66 74 Z" fill="#d7262b"/><path d="M60 36 C70 22 84 16 96 16" stroke="#a81a1f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/><rect x="6" y="68" width="68" height="20" rx="10" fill="#fff"/><circle cx="108" cy="34" r="11" fill="#fff"/></svg></span> <span class="t">Tunes.</span></h1><div class="tag">Make your engine sing.</div><p>Upload an in-car lap and hear your exhaust note play the song. Takes about a minute, and your video never leaves your phone.</p><div class="cta"><a class="btn" href="#studio">Make yours ↓</a><a class="btn ghost" href="#season">Meet 799</a></div></div>
 <div class="hero-demo"><div class="demo"><span class="demo-cap">Rev Tunes v1.0</span><video id="demo" poster="demo-poster.webp" autoplay muted loop playsinline preload="metadata" aria-label="Example: We Wish You a Merry Christmas played by the 799 Scirocco's engine"></video><button class="sound" id="sound" type="button"><b>▶</b> Tap for sound</button></div></div></div></header>
@@ -99,10 +99,9 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <script src="engine.js?v=14"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
-// Anonymous usage count: event, song and phone/computer only.
-// Open /rev-tunes/?me=1 once on a device to leave it out of the count (?me=0 undoes it).
-try{const m=new URLSearchParams(location.search).get('me');if(m==='1')localStorage.setItem('rt-me','1');if(m==='0')localStorage.removeItem('rt-me')}catch(e){}
-const count=(event,song)=>{try{if(localStorage.getItem('rt-me'))return;fetch('https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/rev-tunes',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({event,song,device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'})}).catch(()=>{})}catch(e){}}
+// Usage counts go through the site's /track.js (?me=1 leaves a device out).
+const count=(event,song)=>{if(window.t799)t799('rt_'+event,song)}
+const errTag=m=>/no sound track/i.test(m)?'no sound track':/silent/i.test(m)?'silent':/steady engine/i.test(m)?'not enough engine':/Recording failed/i.test(m)?'recording failed':/time|took too long/i.test(m)?'timed out':'other: '+String(m).replace(/[^\w .-]/g,'').slice(0,60)
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{if(!/^Collecting footage · \d*[1-9]%/.test(s)||/ (25|50|75)%/.test(s))log('» '+s);sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
 const END=3.2
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
@@ -136,6 +135,7 @@ file.onchange=async()=>{
  const f=file.files[0];log('file chosen: '+(f?f.name+' '+f.size+' '+f.type:'none'));if(!f||f===handled)return
  handled=f
  lastErr=''
+ count('file',(f.type.split('/')[1]||'other').slice(0,10)+' '+(f.size<50e6?'under 50MB':f.size<200e6?'50-200MB':'over 200MB'))
  try{$('demo').pause()}catch{}
  if(busy){cancel=true;await new Promise(r=>setTimeout(r,400))}cancel=false
  clearOutput();an=null;mono=null;plans={};needListen=false;freeJob(job);job=null;$('found').className='';fill(0)
@@ -160,11 +160,11 @@ file.onchange=async()=>{
   catch(e){why.push('A: '+(e.message||e));log('reader failed: '+(e.message||e));if(e.code==='noaudio')throw Error('This video has no sound track, so there is no engine to listen to. Lap-timer apps like TrackHero can export videos without sound. Try the original clip from your camera or phone.')}
   if(!mono&&f.size<=300e6)try{const audio=await limit(decode(await f.arrayBuffer()),30000,'decoder');sr=audio.sampleRate;mono=new Float32Array(audio.length);for(let c=0;c<audio.numberOfChannels;c++){const d=audio.getChannelData(c);for(let i=0;i<d.length;i++)mono[i]+=d[i]/audio.numberOfChannels}}catch(e){why.push('B: '+(e.message||e))}
   else if(!mono)why.push('B: skipped, '+Math.round(f.size/1e6)+' MB')
-  if(!mono){needListen=true;window.revWhy=why.join(' · ');say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
+  if(!mono){needListen=true;count('error','needs listen');window.revWhy=why.join(' · ');say('Almost there. Rev Tunes needs to play this video through once to hear the engine. Tap “Listen to my engine” below.');return}
   log('sound: '+(mono?mono.length+' samples @'+sr+' ('+(mono.length/sr).toFixed(1)+'s)':'none'));let peak=0;for(let i=0;mono&&i<mono.length;i+=7)peak=Math.max(peak,Math.abs(mono[i]))
   if(peak<.003)throw Error('The sound in this video is silent. Try the original clip from your camera or phone, with the engine audible.')
   await finish()
- }catch(e){lastErr=e.message;say(e.message);fill(0)}finally{busy=false;sync()}
+ }catch(e){lastErr=e.message;count('error',errTag(e.message));say(e.message);fill(0)}finally{busy=false;sync()}
 }
 // Fallback for videos too big to decode at once: play it through and record the sound.
 function listen(){
@@ -193,7 +193,7 @@ async function finish(){
  if(an.cands.length<3){an=null;throw Error('Not enough steady engine sound in this clip. Try one with longer pulls and no music, wind or talking.')}
  let best=null
  for(const s of R.SONGS){try{plans[s.id]=R.plan(s,an)}catch{continue}const p=plans[s.id];document.querySelector(`.song[data-id="${s.id}"] span`).textContent=p.match+'%';if((!XMAS||s.cat==='christmas')&&(!best||p.match>plans[best].match))best=s.id}
- fill(100);lockSongs()
+ fill(100);lockSongs();count('ready',an.sections+' sections')
  $('found').textContent=`Found ${an.sections} steady engine section${an.sections===1?'':'s'}, from ${R.noteName(an.low)} up to ${R.noteName(an.high)}. Match shows how little tuning each song needs.`;$('found').className='on'
  const keep=choice&&plans[choice];busy=false;pick(keep?choice:best);say(keep?'Your engine is ready. Tap “Make my video”.':'Your engine is ready. Pick a song, then make your video.')
 }
@@ -336,14 +336,14 @@ make.onclick=async()=>{
  if(!an)return say(lastErr?'That video didn’t work: '+lastErr+' Choose a different clip in step 01.':'Choose your track video first, in step 01.')
  if(!plans[choice])return say('Pick a song first, in step 02.')
  clearOutput();busy=true;sync();showStage()
- try{await ac.resume();if(!job||job.id!==choice){freeJob(job);job=null;job=await build()}await play(true)}catch(e){say(e.message)}finally{busy=false;sync()}
+ try{await ac.resume();if(!job||job.id!==choice){freeJob(job);job=null;job=await build()}await play(true)}catch(e){count('error',errTag(e.message));say(e.message)}finally{busy=false;sync()}
 }
 preview.onclick=()=>{showStage();play(false).catch(e=>say(e.message))}
 
 // Hero demo and page extras.
 const demo=$('demo'),sound=$('sound');if(XMAS){demo.src='demo-merry.mp4'}else{demo.poster='demo-poster-memes.webp';demo.src='demo-memes.mp4'}
 sound.onclick=()=>{demo.muted=!demo.muted;if(!demo.muted){demo.currentTime=0;demo.play().catch(()=>{})}sound.innerHTML=demo.muted?'<b>▶</b> Tap for sound':'<b>■</b> Sound on'}
-$('sendlink').onclick=async()=>{const data={title:'Rev Tunes by 799 Motorsport',text:'Turn your track day video into a song played by your engine.',url:'https://799motorsport.com/rev-tunes/'};try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(data.url);$('sendlink').textContent='Link copied'}catch{}}
+$('sendlink').onclick=async()=>{if(window.t799)t799('share_link','rev-tunes');const data={title:'Rev Tunes by 799 Motorsport',text:'Turn your track day video into a song played by your engine.',url:'https://799motorsport.com/rev-tunes/'};try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(data.url);$('sendlink').textContent='Link copied'}catch{}}
 {const eq=document.querySelector('.eq');for(let i=0;i<48;i++){const b=document.createElement('i');b.style.setProperty('--h',(35+Math.round(Math.abs(Math.sin(i*1.9))*60))+'%');b.style.animationDelay=(-(i*.137)%1.1).toFixed(2)+'s';b.style.animationDuration=(.8+(i%5)*.12).toFixed(2)+'s';eq.append(b)}}
 </script>
 <footer class="site-footer"><div class="site-footer-inner"><div>© <span class="site-footer-year">2026</span> 799 Motorsport LLC</div><div>Hill Climb Racing</div><div class="site-footer-links"><a href="/rev-tunes/">Rev Tunes</a><a href="/mountain-run/">Play Mountain Run</a><a href="https://www.instagram.com/scirocco.799/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg>@scirocco.799</a></div></div><script>document.querySelectorAll('.site-footer-year').forEach(function(e){e.textContent=new Date().getFullYear()})</script></footer></body></html>

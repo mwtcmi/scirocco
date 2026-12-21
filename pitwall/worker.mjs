@@ -328,6 +328,25 @@ async function pushNews(env, db, newsFetch, id, now) {
   return ok;
 }
 
+// Website stats for the Stats tab: totals from track.js, kept per day in the leaderboard database.
+export async function siteStats(stats, daysParam, t) {
+  if (!stats) return { off: true };
+  const days = [7, 30, 90].includes(+daysParam) ? +daysParam : 7;
+  const since = new Date(t - (days - 1) * 86400000).toISOString().slice(0, 10);
+  const all = async (sql, ...v) => (await stats.prepare(sql).bind(since, ...v).all()).results;
+  const by = (col, event, limit = 12) => all(`SELECT ${col} AS k, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = ? GROUP BY ${col} ORDER BY n DESC LIMIT ${limit}`, event);
+  const [totals, perDay, pages, sources, devices, out, clicks, added, songs, errors, files, races, signups] = await Promise.all([
+    all('SELECT event AS k, SUM(n) AS n FROM site_counts WHERE day >= ? GROUP BY event'),
+    all("SELECT day AS k, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'view' GROUP BY day ORDER BY day"),
+    by('path', 'view', 15), by('source', 'view'), by('device', 'view', 2), by('label', 'out', 15),
+    all("SELECT path || ' → ' || label AS k, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'click' GROUP BY path, label ORDER BY n DESC LIMIT 15"),
+    by('label', 'add_to_cart', 10), by('label', 'rt_made', 30), by('label', 'rt_error', 10), by('label', 'rt_file', 10),
+    all("SELECT label AS k, SUM(CASE WHEN event = 'mr_start' THEN n ELSE 0 END) AS starts, SUM(CASE WHEN event = 'mr_finish' THEN n ELSE 0 END) AS finishes FROM site_counts WHERE day >= ? AND event IN ('mr_start', 'mr_finish') GROUP BY label ORDER BY starts DESC"),
+    by('path', 'signup', 10)
+  ]);
+  return { days, since, totals: Object.fromEntries(totals.map(r => [r.k, r.n])), perDay, pages, sources, devices, out, clicks, added, songs, errors, files, races, signups };
+}
+
 export function createPitwall({ now = () => Date.now(), ghFetch = (...a) => fetch(...a), fetchCerts = u => fetch(u), mailFetch = (...a) => fetch(...a), newsFetch = (...a) => fetch(...a), catalogData = bundledCatalog } = {}) {
   return {
     async fetch(request, env) {
@@ -413,6 +432,9 @@ export function createPitwall({ now = () => Date.now(), ghFetch = (...a) => fetc
           const held = Object.values(notices).reduce((n, x) => n + (x.off ? x.waiting : 0), 0);
           return json({ saved: changes.length, notified: sent, failed, held });
         }
+
+        // Website stats (site counter in the leaderboard database; live Pitwall only)
+        if (path === '/api/stats' && request.method === 'GET') return json(await siteStats(env.STATS, url.searchParams.get('days'), t));
 
         // Dashboard
         if (path === '/api/dashboard' && request.method === 'GET') return json(await dashboard(db, catalogData, t));

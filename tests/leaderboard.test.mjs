@@ -248,3 +248,18 @@ test('Rev Tunes counter stores only daily totals and rejects bad input or other 
   const rows = s.sqlite.prepare('SELECT event, song, device, n FROM rev_tunes_counts ORDER BY event').all().map(r => ({ ...r }));
   assert.deepEqual(rows, [{ event: 'made', song: 'jingle', device: 'mobile', n: 2 }, { event: 'share', song: 'tetris', device: 'desktop', n: 1 }]);
 });
+
+test('site counter keeps daily totals per page, event, label, source and device', async t => {
+  const s = service(t);
+  const send = (data, origin) => s.call('/api/t', { method: 'POST', data, origin });
+  const v = { e: 'view', p: '/rev-tunes/', l: '', s: 'instagram', d: 'mobile' };
+  assert.equal((await send(v)).status, 200); assert.equal((await send(v)).status, 200);
+  assert.equal((await send({ e: 'out', p: '/links/', l: 'instagram.com', s: '', d: 'desktop' })).status, 200);
+  assert.equal((await send({ ...v, e: 'nope' })).status, 400);
+  assert.equal((await send({ ...v, p: 'https://evil.example/' })).status, 400);
+  assert.equal((await send({ ...v, d: 'tablet' })).status, 400);
+  assert.equal((await send(v, 'https://other.example')).status, 403);
+  const rows = s.sqlite.prepare('SELECT path, event, label, source, device, n FROM site_counts ORDER BY event').all().map(r => ({ ...r }));
+  assert.deepEqual(rows, [{ path: '/links/', event: 'out', label: 'instagram.com', source: 'direct', device: 'desktop', n: 1 },
+    { path: '/rev-tunes/', event: 'view', label: '', source: 'instagram', device: 'mobile', n: 2 }]);
+});

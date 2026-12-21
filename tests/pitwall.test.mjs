@@ -430,3 +430,19 @@ test('setPrice adds a list price after MAP when a product has none, and edits it
   assert.equal(JSON.parse(setPrice(out, 'pump', { list: 81.5 })).products.find(p => p.cart === 'pump').list, 81.5);
   assert.equal(JSON.parse(out).products.find(p => p.cart === 'jug').list, 45.99);
 });
+
+test('site stats: off without the STATS database; with it, totals and lists for the chosen days', async t => {
+  const s = setup(t);
+  assert.deepEqual((await s.call('/api/stats')).body, { off: true });
+  const stats = database('../../leaderboard/migrations'); t.after(stats.close);
+  const day = new Date(1800000000000).toISOString().slice(0, 10), old = new Date(1800000000000 - 40 * 86400000).toISOString().slice(0, 10);
+  const add = (d, path, event, label, source, n) => stats.sqlite.prepare('INSERT INTO site_counts VALUES (?, ?, ?, ?, ?, ?, ?)').run(d, path, event, label, source, 'mobile', n);
+  add(day, '/rev-tunes/', 'view', '', 'instagram', 5); add(day, '/', 'view', '', 'direct', 2); add(old, '/', 'view', '', 'direct', 9);
+  add(day, '/rev-tunes/', 'rt_made', 'jingle', 'instagram', 3); add(day, '/mountain-run/', 'mr_start', 'empire', 'direct', 4); add(day, '/mountain-run/', 'mr_finish', 'empire', 'direct', 2);
+  s.env.STATS = stats.db;
+  const d = (await s.call('/api/stats?days=7')).body;
+  assert.equal(d.totals.view, 7); assert.equal(d.totals.rt_made, 3);
+  assert.deepEqual(d.pages[0], { k: '/rev-tunes/', n: 5 }); assert.deepEqual(d.songs, [{ k: 'jingle', n: 3 }]);
+  assert.deepEqual(d.races, [{ k: 'empire', starts: 4, finishes: 2 }]);
+  assert.equal((await s.call('/api/stats?days=90')).body.totals.view, 16);
+});

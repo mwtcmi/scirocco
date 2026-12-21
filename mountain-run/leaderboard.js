@@ -273,6 +273,7 @@
     isOpen: () => dialog.open,
     select: eventId => { selected = eventId; refreshHillLeader(); },
     start(eventId) {
+      if (window.t799) t799('mr_start', eventId);
       rememberName();
       close(); finishView = null; $('sharedFinish').hidden = true; selected = eventId;
       const run = { eventId }; active = run;
@@ -287,6 +288,7 @@
     },
     finish(result) {
       const run = active; active = null;
+      if (result && window.t799) t799('mr_finish', result.eventId || (run && run.eventId) || '');
       if (!result || !run) { $('sharedFinish').hidden = true; return; }
       const view = { ...result, dismissed: false }; finishView = view;
       finishStatus(view, 'Device best saved. Preparing shared result…');
