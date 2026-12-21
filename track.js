@@ -10,6 +10,13 @@
   var q = new URLSearchParams(location.search), me = q.get('me');
   if (me === '1') { ls('me799', '1'); ls('rt-me', '1') }
   if (me === '0') { ls('me799', null); ls('rt-me', null) }
+  // Shows a short note so the owner can see the setting took on this browser.
+  if (me === '1' || me === '0' || me === '?') addEventListener('DOMContentLoaded', function () {
+    var on = ls('me799') || ls('rt-me'), n = document.createElement('div');
+    n.textContent = on ? 'This browser is left out of 799 stats.' : 'This browser is counted in 799 stats.';
+    n.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;background:#0b0b0b;color:#fff;border:1px solid #2b2b2b;border-left:3px solid #20C933;padding:12px 16px;font:14px Arial,Helvetica,sans-serif;max-width:90vw';
+    document.body.appendChild(n); setTimeout(function () { n.remove() }, 5000);
+  });
   var off = ls('me799') || ls('rt-me') || navigator.webdriver || !/(^|\.)799motorsport\.com$/.test(location.hostname);
   var page = function (p) { return (p || '/').replace(/index\.html$/, '').replace(/\.html$/, '') || '/' };
   var device = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 'mobile' : 'desktop';
