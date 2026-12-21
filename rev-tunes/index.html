@@ -100,7 +100,9 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <script>
 'use strict'
 // Anonymous usage count: event, song and phone/computer only.
-const count=(event,song)=>{try{fetch('https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/rev-tunes',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({event,song,device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'})}).catch(()=>{})}catch(e){}}
+// Open /rev-tunes/?me=1 once on a device to leave it out of the count (?me=0 undoes it).
+try{const m=new URLSearchParams(location.search).get('me');if(m==='1')localStorage.setItem('rt-me','1');if(m==='0')localStorage.removeItem('rt-me')}catch(e){}
+const count=(event,song)=>{try{if(localStorage.getItem('rt-me'))return;fetch('https://scirocco799-leaderboard.mr-mikewhite.workers.dev/api/rev-tunes',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({event,song,device:matchMedia('(pointer:coarse)').matches?'mobile':'desktop'})}).catch(()=>{})}catch(e){}}
 const $=id=>document.getElementById(id),R=window.RevTunes,file=$('file'),make=$('make'),preview=$('preview'),save=$('save'),share=$('share'),canvas=$('screen'),ctx=canvas.getContext('2d'),video=$('video'),say=s=>{if(!/^Collecting footage · \d*[1-9]%/.test(s)||/ (25|50|75)%/.test(s))log('» '+s);sayBase=s;sayAt=Date.now();$('status').textContent=s;$('status2').textContent=s},fill=p=>$('fill').style.width=Math.max(0,Math.min(100,p))+'%'
 const END=3.2
 let ac,mono,sr,an,plans={},choice=null,job=null,busy=false,blob=null,url=null
