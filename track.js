@@ -27,11 +27,15 @@
     ss('src799', source);
   }
 
+  // New or returning: a small marker on this device (not a cookie) remembers that it has visited before.
+  var visitor = ss('vis799');
+  if (!visitor) { visitor = ls('seen799') ? 'returning' : 'new'; ss('vis799', visitor); ls('seen799', '1') }
+
   var send = function (e, label) {
     if (off) return;
     try {
       fetch(API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ e: e, p: page(location.pathname), l: String(label || '').slice(0, 100), s: source, d: device }) }).catch(function () { });
+        body: JSON.stringify({ e: e, p: page(location.pathname), l: String(label || '').slice(0, 100), s: source, d: device, r: visitor }) }).catch(function () { });
     } catch (x) { }
     if (GA_ID && e !== 'view' && window.gtag) gtag('event', e, { label: String(label || '') });
   };
@@ -42,7 +46,32 @@
     window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments) }; gtag('js', new Date()); gtag('config', GA_ID);
   }
 
-  send('view');
+  // Pages that don't exist (404.html sets t799notfound): count where the broken link was, not a page view.
+  if (window.t799notfound) {
+    var from = '';
+    try { from = document.referrer ? (function (u) { return u.hostname === location.hostname ? 'from ' + page(u.pathname) : 'from ' + u.hostname.replace(/^www\./, '') })(new URL(document.referrer)) : 'typed or bookmarked' } catch (x) { }
+    send('notfound', from);
+  } else send('view');
+
+  // How far down the page people get (25/50/75/100%), on pages taller than the screen.
+  var marks = [25, 50, 75, 100], hit = {};
+  var onScroll = function () {
+    var h = document.documentElement.scrollHeight - innerHeight;
+    if (h < innerHeight * .3) return;
+    var pct = (scrollY / h) * 100;
+    marks.forEach(function (m) { if (!hit[m] && pct >= m - 2) { hit[m] = 1; send('scroll', String(m)) } });
+  };
+  addEventListener('scroll', function () { clearTimeout(onScroll.t); onScroll.t = setTimeout(onScroll, 250) }, { passive: true });
+
+  // Time on page, in broad groups, sent once when the page is hidden or left.
+  var t0 = Date.now(), timed = false;
+  var leave = function () {
+    if (timed || window.t799notfound) return; timed = true;
+    var sec = (Date.now() - t0) / 1000;
+    send('time', sec < 10 ? 'under 10s' : sec < 30 ? '10-30s' : sec < 60 ? '30s-1m' : sec < 180 ? '1-3m' : sec < 600 ? '3-10m' : '10m+');
+  };
+  addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leave() });
 
   // Links: other sites, phone and email count as "out"; links within the site count as "click" with where they go.
   document.addEventListener('click', function (ev) {

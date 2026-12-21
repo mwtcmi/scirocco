@@ -186,7 +186,7 @@ var statDays=7,openSecs=['visitors'];try{var _o=localStorage.getItem('pwSecs');i
 document.querySelectorAll('[data-days]').forEach(function(b){b.onclick=function(){loadStats(+b.dataset.days)}});
 function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.days===days);b.style.borderColor=+b.dataset.days===days?'var(--green)':''});
  $('stats').innerHTML='<p class="muted">Loading…</p>';
- api('/stats?days='+days).then(function(d){
+ Promise.all([api('/stats?days='+days),usMap?Promise.resolve(usMap):api('/usmap').then(function(m){usMap=m;window.US_NAMES=m.names;return m}).catch(function(){return null})]).then(function(a){var d=a[0];
   if(d.off){$('stats').innerHTML='<p class="muted">Site stats are only on the live Pitwall.</p>';return}
   var T=d.totals,n=function(k){return T[k]||0},fmt=function(v){return Number(v||0).toLocaleString('en-US')};
   var tile=function(k,big,sub){return '<div class="tile"><div class="kicker">'+k+'</div><span class="big">'+big+'</span><span class="sub2">'+sub+'</span></div>'};
@@ -194,16 +194,38 @@ function loadStats(days){statDays=days;document.querySelectorAll('[data-days]').
   var stats=function(title,pairs){return '<div class="card"><div class="kicker">'+title+'</div>'+pairs.map(function(p){return '<div class="stat"><span>'+p[0]+'</span><b>'+fmt(p[1])+'</b></div>'}).join('')+'</div>'};
   var max=Math.max.apply(null,d.perDay.map(function(r){return r.n}).concat([1]));
   var bars='<div class="card"><div class="kicker">Page views per day</div>'+(d.perDay.length?'<div style="display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:10px">'+d.perDay.map(function(r){return '<div title="'+esc(r.k)+': '+r.n+'" style="flex:1;background:var(--green);min-height:2px;height:'+Math.round(r.n/max*100)+'%"></div>'}).join('')+'</div><div class="row muted" style="font-size:12px;margin-top:6px"><span>'+esc(d.perDay[0].k)+'</span><span class="right">'+esc(d.perDay[d.perDay.length-1].k)+'</span></div>':'<p class="muted">No visits counted yet.</p>')+'</div>';
+  var order=function(rows,keys){return keys.map(function(k){var r=rows.filter(function(x){return x.k===k})[0];return r||null}).filter(Boolean)};
+  var dn;try{dn=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+  var flag=function(c){return /^[A-Z]{2}$/.test(c)&&c!=='XX'?String.fromCodePoint.apply(null,c.split('').map(function(x){return 127397+x.charCodeAt(0)})):'🌐'};
+  var cname=function(c){return c==='XX'?'Unknown':(dn&&dn.of(c))||c};
+  var views={};d.pages.forEach(function(r){views[r.k]=r.n});
+  var scrollRows=d.pages.slice(0,8).map(function(pg){var at=function(m){var r=d.scroll.filter(function(x){return x.k===pg.k&&x.l===m})[0];return r?r.n:0};
+   return {k:pg.k,n:pg.n?Math.round(at('50')/pg.n*100)+'% half · '+Math.round(at('100')/pg.n*100)+'% bottom':'—'}}).filter(function(r){return d.scroll.some(function(x){return x.k===r.k})});
+  var textList=function(title,rows,empty){return '<div class="card"><div class="kicker">'+title+'</div>'+(rows.length?rows.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+esc(r.n)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">'+(empty||'Nothing yet.')+'</p>')+'</div>'};
+  var usTotal=d.states.reduce(function(a,r){return a+r.n},0),world=d.countries.reduce(function(a,r){return a+r.n},0);
   var sec=function(id,title,head,body){return '<details class="sec" data-sec="'+id+'"'+(openSecs.indexOf(id)>-1?' open':'')+'><summary><span>'+title+'</span><b>'+head+'</b></summary><div class="two">'+body+'</div></details>'};
   $('stats').innerHTML='<div class="tiles">'+tile('Page views',fmt(n('view')),'since '+d.since)+tile('Rev Tunes videos',fmt(n('rt_made')),fmt(n('rt_share'))+' shared · '+fmt(n('rt_save'))+' saved')+
    tile('Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),fmt(n('add_to_cart'))+' add to cart · '+fmt(n('begin_checkout'))+' checkouts')+tile('Mountain Run',fmt(n('mr_start'))+(n('mr_start')===1?' race':' races'),fmt(n('mr_finish'))+' finished')+'</div>'+bars+
-   sec('visitors','Visitors',fmt(n('view'))+' views',list('Top pages',d.pages)+list('Where visitors came from',d.sources)+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}})))+
+   sec('visitors','Visitors',fmt(n('view'))+' views',list('Top pages',d.pages)+list('Where visitors came from',d.sources)+list('Phone vs computer',d.devices.map(function(r){return {k:r.k==='mobile'?'Phone':'Computer',n:r.n}}))+list('New vs returning visits',d.visitors.filter(function(r){return r.k!=='unknown'}).map(function(r){return {k:r.k==='new'?'First visit':'Came back',n:r.n}}))+list('Phone or computer system',d.os)+list('Browser',d.browsers))+
+   sec('where','Where visitors are',fmt(d.countries.length)+(d.countries.length===1?' country':' countries')+' · '+fmt(d.states.length)+' states','<div class="card" style="grid-column:1/-1"><div class="kicker">United States · '+fmt(usTotal)+' visits</div><div id="usmap" style="margin-top:10px"><p class="muted">Loading map…</p></div></div>'+list('Top states',d.states.slice(0,12).map(function(r){return {k:(window.US_NAMES&&US_NAMES[r.k])||r.k,n:r.n}}))+list('Countries',d.countries.slice(0,15).map(function(r){return {k:flag(r.k)+' '+cname(r.k),n:r.n}})))+
+   sec('engage','Engagement',d.time.length?fmt(d.time.reduce(function(a,r){return a+r.n},0))+' timed visits':'—',textList('How far people scroll',scrollRows,'Not enough scrolling yet.')+list('Time on page',order(d.time,['under 10s','10-30s','30s-1m','1-3m','3-10m','10m+'])))+
    sec('clicks','Clicks',fmt(n('click')+n('out'))+' taps',list('Links to other sites',d.out)+list('Clicks inside the site (page → where)',d.clicks))+
-   sec('revtunes','Rev Tunes',fmt(n('rt_made'))+' videos',stats('Steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Songs made',d.songs)+list('Errors',d.errors,'No errors.')+list('Videos picked (type, size)',d.files))+
+   sec('revtunes','Rev Tunes',fmt(n('rt_made'))+' videos',stats('Steps',[['Videos picked',n('rt_file')],['Engine found',n('rt_ready')],['Videos made',n('rt_made')],['Saved',n('rt_save')],['Shared',n('rt_share')],['"Send to a friend" taps',n('share_link')],['Errors',n('rt_error')]])+list('Songs made',d.songs)+list('Errors',d.errors,'No errors.')+list('Videos picked (type, size)',d.files)+list('Clip length',order(d.rtClip,['under 30s','30s-1m','1-3m','3-10m','10m+']))+list('Time to make a video',order(d.rtTime,['under 30s','30s-1m','1-2m','2-5m','5m+'])))+
    sec('store','Store',fmt(n('purchase'))+(n('purchase')===1?' order':' orders'),stats('Steps',[['Added to cart',n('add_to_cart')],['Checkouts started',n('begin_checkout')],['Orders',n('purchase')],['Back-in-stock requests',n('notify')]])+list('Products added to cart',d.added))+
-   sec('game','Mountain Run & sign-ups',fmt(n('mr_start'))+' races · '+fmt(n('signup'))+' sign-ups','<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+list('799 News sign-ups by page',d.signups));
+   sec('game','Mountain Run & sign-ups',fmt(n('mr_start'))+' races · '+fmt(n('signup'))+' sign-ups','<div class="card"><div class="kicker">Mountain Run by hill (started / finished)</div>'+(d.races.length?d.races.map(function(r){return '<div class="stat"><span>'+esc(r.k)+'</span><b>'+fmt(r.starts)+' / '+fmt(r.finishes)+'</b></div>'}).join(''):'<p class="muted" style="margin:6px 0 0">Nothing yet.</p>')+'</div>'+list('799 News sign-ups by page',d.signups))+
+   sec('broken','Broken links',fmt(n('notfound'))+(n('notfound')===1?' miss':' misses'),list('Pages not found (where the link was)',d.notfound,'No broken links hit.'));
+  drawMap(d.states);
   document.querySelectorAll('details.sec').forEach(function(x){x.ontoggle=function(){openSecs=[].map.call(document.querySelectorAll('details.sec[open]'),function(y){return y.dataset.sec});try{localStorage.setItem('pwSecs',openSecs.join(','))}catch(e){}}});
  }).catch(fail)}
+
+var usMap=null;
+function drawMap(states){var el=$('usmap');if(!el)return;
+ var go=function(m){var by={},max=1;states.forEach(function(r){by[r.k]=r.n;max=Math.max(max,r.n)});
+  el.innerHTML='<svg viewBox="0 0 975 610" style="width:100%;height:auto;display:block" role="img" aria-label="Visits by state">'+Object.keys(m.states).map(function(k){var v=by[k]||0,a=v?.25+.75*Math.sqrt(v/max):0;
+   return '<path d="'+m.states[k]+'" fill="'+(v?'rgba(32,201,51,'+a.toFixed(2)+')':'#1d1d1d')+'" stroke="#050505" stroke-width="1"><title>'+esc(m.names[k]||k)+': '+v+'</title></path>'}).join('')+'</svg>'+
+   '<div class="row muted" style="font-size:12px;margin-top:6px;gap:8px;align-items:center"><span>Fewer</span><span style="display:inline-block;width:90px;height:8px;background:linear-gradient(90deg,rgba(32,201,51,.25),rgb(32,201,51))"></span><span>More visits</span></div>'};
+ if(usMap)return go(usMap);
+ api('/usmap').then(function(m){usMap=m;window.US_NAMES=m.names;go(m)}).catch(function(){el.innerHTML='<p class="muted">Map unavailable.</p>'})}
 
 // Orders
 var orders=[];

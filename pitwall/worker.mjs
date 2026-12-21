@@ -5,6 +5,7 @@
 // ACCESS_AUD (the Access application's audience tag), ALLOWED_EMAILS (comma-separated, optional),
 // GITHUB_REPO, GITHUB_BRANCH, STORE_LABEL. Secret: GITHUB_TOKEN (repo contents read/write, for prices).
 import { PAGE } from './page.mjs';
+import { US_STATES, US_NAMES } from './us-map.mjs';
 // Product names and order come from the product list bundled at deploy time (every catalog change redeploys Pitwall).
 import bundledCatalog from '../store/catalog.json' with { type: 'json' };
 import { backInStockEmail, shippedEmail, carrierName, trackingUrl, CARRIERS, FROM, REPLY_TO, SITE } from '../store/emails.mjs';
@@ -344,7 +345,16 @@ export async function siteStats(stats, daysParam, t) {
     all("SELECT label AS k, SUM(CASE WHEN event = 'mr_start' THEN n ELSE 0 END) AS starts, SUM(CASE WHEN event = 'mr_finish' THEN n ELSE 0 END) AS finishes FROM site_counts WHERE day >= ? AND event IN ('mr_start', 'mr_finish') GROUP BY label ORDER BY starts DESC"),
     by('path', 'signup', 10)
   ]);
-  return { days, since, totals: Object.fromEntries(totals.map(r => [r.k, r.n])), perDay, pages, sources, devices, out, clicks, added, songs, errors, files, races, signups };
+  const meta = kind => all('SELECT value AS k, SUM(n) AS n FROM site_meta WHERE day >= ? AND kind = ? GROUP BY value ORDER BY n DESC LIMIT 60', kind);
+  const [countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip] = await Promise.all([
+    meta('country'), meta('state'), meta('os'), meta('browser'), meta('visitor'),
+    all("SELECT path AS k, label AS l, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'scroll' GROUP BY path, label"),
+    by('label', 'time', 10),
+    all("SELECT path || ' (' || label || ')' AS k, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'notfound' GROUP BY path, label ORDER BY n DESC LIMIT 15"),
+    by('label', 'rt_time', 10), by('label', 'rt_clip', 10)
+  ]);
+  return { days, since, totals: Object.fromEntries(totals.map(r => [r.k, r.n])), perDay, pages, sources, devices, out, clicks, added, songs, errors, files, races, signups,
+    countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip };
 }
 
 export function createPitwall({ now = () => Date.now(), ghFetch = (...a) => fetch(...a), fetchCerts = u => fetch(u), mailFetch = (...a) => fetch(...a), newsFetch = (...a) => fetch(...a), catalogData = bundledCatalog } = {}) {
@@ -434,6 +444,7 @@ export function createPitwall({ now = () => Date.now(), ghFetch = (...a) => fetc
         }
 
         // Website stats (site counter in the leaderboard database; live Pitwall only)
+        if (path === '/api/usmap' && request.method === 'GET') return new Response(JSON.stringify({ states: US_STATES, names: US_NAMES }), { headers: { ...headers, 'Cache-Control': 'private, max-age=86400', 'Content-Type': 'application/json;charset=utf-8' } });
         if (path === '/api/stats' && request.method === 'GET') return json(await siteStats(env.STATS, url.searchParams.get('days'), t));
 
         // Dashboard

@@ -18,7 +18,17 @@ const ORIGINS = ['https://799motorsport.com', 'https://www.799motorsport.com', '
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HOUR = 3600000;
 const SITE_EVENTS = new Set(['view', 'click', 'out', 'store_view', 'add_to_cart', 'begin_checkout', 'purchase', 'notify',
-  'rt_file', 'rt_ready', 'rt_made', 'rt_save', 'rt_share', 'rt_error', 'mr_start', 'mr_finish', 'signup', 'share_link']);
+  'rt_file', 'rt_ready', 'rt_made', 'rt_save', 'rt_share', 'rt_error', 'rt_time', 'rt_clip', 'mr_start', 'mr_finish', 'signup', 'share_link',
+  'scroll', 'time', 'notfound']);
+// Phone/computer system and browser from the User-Agent, in broad groups only.
+export function uaGroups(ua = '') {
+  const os = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && /Mobile\//.test(ua)) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const browser = /Instagram/.test(ua) ? 'Instagram app' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook app' : /EdgA?\//.test(ua) ? 'Edge'
+    : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox'
+    : /Safari\//.test(ua) ? 'Safari' : 'Other';
+  return { os, browser };
+}
 // BEGIN SHARED NAME POLICY
 // Shared with the self-contained Worker by leaderboard/sync-name-policy.mjs.
 function createDriverNamePolicy() {
@@ -185,6 +195,15 @@ export function createWorker({ now = () => Date.now() } = {}) {
           await db.prepare(`INSERT INTO site_counts(day, path, event, label, source, device, n) VALUES (?, ?, ?, ?, ?, ?, 1)
             ON CONFLICT(day, path, event, label, source, device) DO UPDATE SET n = n + 1`)
             .bind(new Date(timestamp).toISOString().slice(0, 10), path, event, label, source || 'direct', d.d).run();
+          if (event === 'view') {
+            // Coarse place (country, and state for US visits) from Cloudflare, system/browser group, new or returning.
+            const cf = request.cf || {}, ua = uaGroups(request.headers.get('user-agent') || ''), day = new Date(timestamp).toISOString().slice(0, 10);
+            const country = /^[A-Z]{2}$/.test(cf.country || '') ? cf.country : 'XX';
+            const meta = [['country', country], ['os', ua.os], ['browser', ua.browser], ['visitor', d.r === 'returning' ? 'returning' : d.r === 'new' ? 'new' : 'unknown']];
+            if (country === 'US' && /^[A-Z]{2}$/.test(cf.regionCode || '')) meta.push(['state', cf.regionCode]);
+            await db.batch(meta.map(([kind, value]) => db.prepare(`INSERT INTO site_meta(day, kind, value, n) VALUES (?, ?, ?, 1)
+              ON CONFLICT(day, kind, value) DO UPDATE SET n = n + 1`).bind(day, kind, value)));
+          }
           return json({ ok: true });
         }
         // Rev Tunes usage counter: daily totals only (event, song, device). Nothing about the visitor is stored.
