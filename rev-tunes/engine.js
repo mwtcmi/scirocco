@@ -224,7 +224,7 @@
     const order = [...need.entries()].sort((a, b) => b[1].total - a[1].total);
     for (const [n, v] of order) {
       const target = C4 * 2 ** ((n + key) / 12);
-      const score = c => Math.abs(cents(target, c.pitch)) + 250 * (1 - c.clarity) + 150 * Math.max(0, 1 - c.len / v.longest) + (used.some(u => Math.abs(u.t0 - c.t0) < 0.2) ? 80 : 0);
+      const want = Math.min(3, Math.max(v.longest, v.total)), score = c => Math.abs(cents(target, c.pitch)) + 250 * (1 - c.clarity) + 150 * Math.max(0, 1 - c.len / v.longest) + 90 * Math.max(0, 1 - c.len / want) + (used.some(u => Math.abs(u.t0 - c.t0) < 0.2) ? 80 : 0);
       const ranked = an.cands.slice().sort((a, b) => score(a) - score(b));
       const first = ranked[0], alt = ranked.find(c => Math.abs(c.t0 - first.t0) > 1.5 && score(c) < score(first) + 120);
       const options = alt && need.size <= 6 && used.length + 2 <= maxSegments ? [first, alt] : [first];
@@ -233,11 +233,18 @@
       weighted += v.total * Math.abs(cents(target, first.pitch)); total += v.total;
     }
     const shift = total ? weighted / total : 0;
-    const count = new Map();
+    // Repeat uses of a section carry on from where the last one stopped (so the footage keeps moving forward),
+    // and start over only when the section runs out.
+    // The same note played again straight after stays in the same section, so the camera doesn't cut.
+    const count = new Map(), cursor = new Map(); let prev = null;
     const events = notes.map(e => {
       if (e.n === null) return { ...e };
-      const p = picks.get(e.n), k = count.get(e.n) || 0; count.set(e.n, k + 1);
-      return { ...e, target: p.target, seg: p.options[k % p.options.length] };
+      const p = picks.get(e.n), k = count.get(e.n) || 0;
+      const seg = prev && prev.n === e.n ? prev.seg : p.options[k % p.options.length], used = e.dur * p.target / seg.pitch;
+      if (!(prev && prev.n === e.n)) count.set(e.n, k + 1);
+      let off = cursor.get(seg) || 0; if (off + used > seg.len - 0.03) off = 0;
+      cursor.set(seg, off + used);
+      return prev = { ...e, target: p.target, seg, off };
     });
     return { song, key, events, segments: used, shift, match: Math.max(0, Math.min(100, Math.round(100 - shift / 5))), duration: notes.length ? notes.at(-1).start + notes.at(-1).dur : 0 };
   }
@@ -255,7 +262,7 @@
       const pitchAt = rel => { const fi = Math.max(0, Math.min(g.track.length - 1, rel / HOP)), i = Math.floor(fi), fr = fi - i; return g.track[i] * (1 - fr) + (g.track[i + 1] ?? g.track[i]) * fr; };
       const fEnd = g.track.at(-1), xf = 0.02;
       const loop = Math.max(0.06, Math.min(g.len * 0.6, Math.round(0.12 * fEnd) / fEnd));
-      let rel = 0, sq = 0; const src = [];
+      let rel = e.off || 0, sq = 0; const src = [];
       for (let k = 0; k < len; k++) {
         if (k % Math.round(outSr / fps) === 0) src.push(g.t0 + rel);
         let v = sample(g.t0 + rel);

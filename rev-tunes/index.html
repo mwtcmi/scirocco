@@ -96,7 +96,7 @@ h1,h2{text-transform:uppercase;letter-spacing:-.045em;line-height:.92;margin:0}h
 <section class="news-band" id="news"><div class="wrap news-grid"><div><div class="kicker">Follow the 2027 season</div><h2>799<br><span>News.</span></h2></div><div class="news-copy"><p>Race results, new Paddock Store gear and where to find 799 next. A few emails a season.</p><form class="news-form" data-news-form novalidate><div class="news-row"><input type="text" name="firstName" placeholder="First name" autocomplete="given-name" aria-label="First name" maxlength="60"><input type="email" name="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required maxlength="254"><button type="submit">Sign Me Up</button></div><input class="news-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="news-msg" role="status"></p><p class="news-fine">We'll email you once to confirm. Unsubscribe any time. <a href="/privacy">Privacy</a></p></form></div></div></section>
 </main>
 <video id="video" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
-<script src="engine.js?v=14"></script><script src="audio.js?v=2"></script>
+<script src="engine.js?v=15"></script><script src="audio.js?v=2"></script>
 <script>
 'use strict'
 // Usage counts go through the site's /track.js (?me=1 leaves a device out).
@@ -224,7 +224,7 @@ async function grabSeeking(t0,dur,fw,fh,octx,off){
 }
 async function build(){
  const p=plans[choice],out=R.render(p,mono,sr)
- const spans=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,e.dur);return Math.min(3,d+.1)})
+ const spans=p.segments.map(g=>{let d=0;for(const e of p.events)if(e.seg===g)d=Math.max(d,(e.off||0)+e.dur);return Math.min(4,d+.1)})
  const fw=Math.round(canvas.width/2),fh=Math.round(canvas.height/2),off=document.createElement('canvas');off.width=fw;off.height=fh
  const octx=off.getContext('2d'),canPlay='requestVideoFrameCallback' in HTMLVideoElement.prototype,blobs=[],times=[]
  log('collect footage by '+(canPlay?'playing':'seeking')+', sections '+p.segments.length)
@@ -243,7 +243,7 @@ function want(j,s,k){const key=s*100000+k;if(j.cache.has(key)||!j.blobs[s][k])re
  if(j.cache.size>120){for(const [k2,b] of j.cache){if(j.cache.size<=90)break;if(b)j.cache.delete(k2)}}}
 function prefetch(j,i,k){const ev=j.plan.events,e=ev[i];if(e&&e.seg){const s=j.plan.segments.indexOf(e.seg);for(let m=k;m<k+8;m++)want(j,s,m)}for(let x=i+1;x<Math.min(ev.length,i+3);x++){const f=ev[x];if(f.seg){const s=j.plan.segments.indexOf(f.seg);for(let m=0;m<6;m++)want(j,s,m);break}}}
 async function preroll(j){prefetch(j,0,0);const ev=j.plan.events;for(let i=0;i<ev.length&&i<4;i++)if(ev[i].seg){const s=j.plan.segments.indexOf(ev[i].seg);for(let m=0;m<6;m++)want(j,s,m)}const t=Date.now();while([...j.cache.values()].some(v=>v===null)&&Date.now()-t<3000)await new Promise(r=>setTimeout(r,20))}
-function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),ts=j.times[s],want_t=e.seg.t0+Math.max(0,t-e.start);let k=0;while(k+1<ts.length&&ts[k+1]<=want_t)k++;prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
+function frameFor(j,i,t){const e=j.plan.events[i],s=j.plan.segments.indexOf(e.seg),ts=j.times[s],want_t=e.seg.t0+(e.off||0)+Math.max(0,t-e.start);let k=0;while(k+1<ts.length&&ts[k+1]<=want_t)k++;prefetch(j,i,k);for(let m=k;m>=0;m--){const b=j.cache.get(s*100000+m);if(b)return b}return null}
 const logo=new Image();logo.src='../favicon.svg'
 function brandRow(x,y,u,size){
  if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,x,y,size*u,size*u)
@@ -304,14 +304,14 @@ async function play(record){
    rec.start(250)
   }
   say(record?'Recording your video. Keep this page open and on screen.':'Playing preview')
-  const ev=j.plan.events,dur=j.plan.duration,total=dur+(record?END:.4),start=ac.currentTime+.08;let last=null,i=0,raf
+  const ev=j.plan.events,dur=j.plan.duration,total=dur+(record?END:.4),start=ac.currentTime+.08;let last=null,i=0,raf,curF=null,curE=null,prevF=null,cutT=-1
   const wall=performance.now();let lastT=-1,stuck=wall
   await new Promise(resolve=>{
    function tick(){
     const t=ac.currentTime-start
     if(t>=0){while(i+1<ev.length&&ev[i+1].start<=t)i++
      const e=ev[i];if(e.seg&&t<e.start+e.dur+.4){const fr=frameFor(j,i,Math.min(t,e.start+e.dur));if(fr)last=fr}
-     if(last)cover(last)
+     if(last){if(last!==curF){if(curF&&ev[i]!==curE&&curE&&ev[i].seg!==curE.seg){prevF=curF;cutT=t}curF=last;curE=ev[i]}cover(last);if(prevF&&t-cutT<.09){ctx.save();ctx.globalAlpha=1-(t-cutT)/.09;cover(prevF);ctx.restore()}}
      if(t<dur+.3)overlay(j,Math.min(t,dur),e.seg&&t<e.start+e.dur?e:null);else if(record)endCard(j,(t-dur-.3)/(END-.3),t)
      fill(t/total*100)}
     const now=performance.now();if(t!==lastT){lastT=t;stuck=now}else if(now-stuck>1200){ac.resume();stuck=now}
