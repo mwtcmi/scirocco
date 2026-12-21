@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const HOUR = 3600000;
 const SITE_EVENTS = new Set(['view', 'click', 'out', 'store_view', 'add_to_cart', 'begin_checkout', 'purchase', 'notify',
   'rt_file', 'rt_ready', 'rt_made', 'rt_save', 'rt_share', 'rt_error', 'rt_time', 'rt_clip', 'mr_start', 'mr_finish', 'signup', 'share_link',
-  'scroll', 'time', 'notfound']);
+  'scroll', 'time', 'notfound', 'consent']);
 // Phone/computer system and browser from the User-Agent, in broad groups only.
 export function uaGroups(ua = '') {
   const os = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && /Mobile\//.test(ua)) ? 'iPad' : /Android/.test(ua) ? 'Android'

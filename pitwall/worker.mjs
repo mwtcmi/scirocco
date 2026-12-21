@@ -346,15 +346,15 @@ export async function siteStats(stats, daysParam, t) {
     by('path', 'signup', 10)
   ]);
   const meta = kind => all('SELECT value AS k, SUM(n) AS n FROM site_meta WHERE day >= ? AND kind = ? GROUP BY value ORDER BY n DESC LIMIT 60', kind);
-  const [countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip] = await Promise.all([
+  const [countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip, consent] = await Promise.all([
     meta('country'), meta('state'), meta('os'), meta('browser'), meta('visitor'),
     all("SELECT path AS k, label AS l, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'scroll' GROUP BY path, label"),
     by('label', 'time', 10),
     all("SELECT path || ' (' || label || ')' AS k, SUM(n) AS n FROM site_counts WHERE day >= ? AND event = 'notfound' GROUP BY path, label ORDER BY n DESC LIMIT 15"),
-    by('label', 'rt_time', 10), by('label', 'rt_clip', 10)
+    by('label', 'rt_time', 10), by('label', 'rt_clip', 10), by('label', 'consent', 2)
   ]);
   return { days, since, totals: Object.fromEntries(totals.map(r => [r.k, r.n])), perDay, pages, sources, devices, out, clicks, added, songs, errors, files, races, signups,
-    countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip };
+    countries, states, os, browsers, visitors, scroll, time, notfound, rtTime, rtClip, consent };
 }
 
 export function createPitwall({ now = () => Date.now(), ghFetch = (...a) => fetch(...a), fetchCerts = u => fetch(u), mailFetch = (...a) => fetch(...a), newsFetch = (...a) => fetch(...a), catalogData = bundledCatalog } = {}) {

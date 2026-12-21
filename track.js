@@ -41,9 +41,37 @@
   };
   window.t799 = send;
 
+  // Google Analytics with Consent Mode: no Google cookies until the visitor taps "Allow" on the cookie banner.
+  // Before that (or after "No thanks") Google only gets cookieless pings. The 799 counter above needs no consent.
+  var consent = ls('consent799');
   if (GA_ID && !off) {
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments) };
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: consent === 'yes' ? 'granted' : 'denied' });
     var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(g);
-    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments) }; gtag('js', new Date()); gtag('config', GA_ID);
+    gtag('js', new Date()); gtag('config', GA_ID);
+  }
+  var setConsent = function (yes) {
+    ls('consent799', yes ? 'yes' : 'no'); consent = yes ? 'yes' : 'no';
+    if (window.gtag) gtag('consent', 'update', { analytics_storage: yes ? 'granted' : 'denied' });
+    send('consent', consent);
+    var b = document.getElementById('cookie799'); if (b) b.remove();
+  };
+  // Cookie banner: small card at the bottom. Not on the full-screen games. window.t799cookies() opens it again.
+  var banner = function () {
+    if (document.getElementById('cookie799') || !document.body) return;
+    var st = document.createElement('style');
+    st.textContent = '#cookie799{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:520px;margin:0 auto;background:#0b0b0b;color:#ddd;border:1px solid #2b2b2b;border-left:3px solid #20C933;padding:16px 16px 14px;font:14px/1.5 Arial,Helvetica,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)}'
+      + '#cookie799 b{display:block;color:#fff;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}#cookie799 p{margin:0 0 12px}#cookie799 a{color:#20C933}'
+      + '#cookie799 .r{display:flex;gap:8px;flex-wrap:wrap}#cookie799 button{min-height:42px;padding:0 18px;font:900 11px Arial,Helvetica,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border:1px solid #20C933}'
+      + '#cookie799 .y{background:#20C933;color:#050505}#cookie799 .n{background:none;color:#fff;border-color:#555}';
+    var d = document.createElement('div'); d.id = 'cookie799'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Cookies');
+    d.innerHTML = '<b>Cookies</b><p>We\'d like to use Google Analytics cookies to see how the site is used. Our own visit counts work without them. <a href="/privacy#stats">Privacy</a></p><div class="r"><button type="button" class="y">Allow</button><button type="button" class="n">No thanks</button></div>';
+    d.querySelector('.y').onclick = function () { setConsent(true) }; d.querySelector('.n').onclick = function () { setConsent(false) };
+    document.head.appendChild(st); document.body.appendChild(d);
+  };
+  window.t799cookies = banner;
+  if (GA_ID && !off && !consent && !/^\/(mountain-run|the-run)/.test(location.pathname)) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner();
   }
 
   // Pages that don't exist (404.html sets t799notfound): count where the broken link was, not a page view.
