@@ -140,4 +140,8 @@ window.JOURNAL = [
   { photo: "w-16", part: "Front spacer, FK Automotive FK00915BZP", category: "Wheels & Tires", group: "Spacers", date: "2026-11-29" },
   { photo: "w-17", part: "Rear spacer, FK Automotive FK00920BZP", category: "Wheels & Tires", group: "Spacers", date: "2026-11-29" },
   { photo: "d-08", part: "Rear wheel well, Magnet Chassis Saver, passenger side", category: "Underside", date: "2026-11-29" },
+  { photo: "n-11", part: "Engine bay from above, painted", category: "Engine", date: "2026-12-28" },
+  { photo: "n-12", part: "Driver tower and strut bar, painted", category: "Engine", date: "2026-12-28" },
+  { photo: "w-09", part: "Passenger side, painted", category: "Exterior", date: "2026-12-28" },
+  { photo: "w-10", part: "Driver side, painted", category: "Exterior", date: "2026-12-28" },
 ];
